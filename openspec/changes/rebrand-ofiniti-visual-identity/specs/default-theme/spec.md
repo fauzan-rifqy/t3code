@@ -8,7 +8,7 @@ The look the app opens with, and that the "System", "Light" and "Dark" appearanc
 
 ### Requirement: Standard light palette
 
-The standard light appearance SHALL use Ofiniti's light tokens. That means `#EEEEF1` for the sidebar and chrome, `#FCFCFF` for the canvas, white cards and the composer, Ofiniti greyscale borders, `#202028` text with muted text that meets 4.5:1, Purple 500 `#7772F1` for the accent, focus ring, primary buttons and send button, and Ofiniti's Red, Orange and Green scales for errors, warnings and success.
+The standard light appearance SHALL use Ofiniti's light tokens. That means `#EEEEF1` for the sidebar and chrome, `#FCFCFF` for the canvas, white cards and the composer, Ofiniti greyscale borders, `#202028` text with muted text that meets 4.5:1, Purple 500 `#7772F1` for the brand mark and focus ring, Purple 600 `#645EEF` for the accent, primary buttons and send button (Purple 500 is only 3.8:1 under white text), and Ofiniti's Red, Orange and Green scales for errors, warnings and success.
 
 #### Scenario: Fresh install in light mode
 
@@ -17,7 +17,12 @@ The standard light appearance SHALL use Ofiniti's light tokens. That means `#EEE
 
 ### Requirement: Standard dark palette
 
-The standard dark appearance SHALL use Ofiniti's dark tokens. That means a `#171E22` canvas, Lilac 800 `#232938` for the sidebar, Lilac 700 `#2F334E` for cards and the composer with Lilac 500 `#525390` borders, `#393B5E` for the selected sidebar row, `#FCFCFF` text with muted text that meets 4.5:1, Purple 500 for the accent and send button, and the lighter shades of Ofiniti's status scales for errors, warnings and success.
+The standard dark appearance SHALL use Ofiniti's dark tokens: a `#171E22` canvas, Lilac 800 `#232938` for the sidebar, Lilac 700 `#2F334E` for cards and the composer, `#393B5E` for the selected sidebar row, `#FCFCFF` text with muted text that meets 4.5:1, Purple 500 for the focus ring, and the lighter shades of Ofiniti's status scales for errors, warnings and success.
+
+#### Scenario: Accent in dark mode
+
+- **WHEN** a primary button or the send button shows in dark mode
+- **THEN** it uses Purple 400 `#A19DF4` with `#202028` text or icon, because no purple is both 3:1 on the Lilac cards and 4.5:1 under white
 
 #### Scenario: Fresh install in dark mode
 

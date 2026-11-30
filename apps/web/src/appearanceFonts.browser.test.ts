@@ -25,7 +25,44 @@ const touchComposerFontSize = () =>
     probe.style.fontSize = "var(--font-size-prompt-touch)";
   });
 
+function renderedFontFamily(variable: string): string {
+  const probe = document.createElement("div");
+  probe.style.fontFamily = `var(${variable})`;
+  document.body.append(probe);
+  try {
+    return getComputedStyle(probe).fontFamily;
+  } finally {
+    probe.remove();
+  }
+}
+
 describe("applyAppearanceFontVariables", () => {
+  it("uses bundled Inter and Poppins until the user picks an interface font", () => {
+    const root = document.documentElement;
+    const style = root.getAttribute("style");
+    const preferences = {
+      code: "",
+      composer: "",
+      sizeInterface: 16,
+      sizePrompt: 14,
+      sizeCode: 13,
+      smoothing: true,
+      separate: false,
+    };
+    try {
+      applyAppearanceFontVariables(root, { ...preferences, sans: "" });
+      expect(renderedFontFamily("--font-sans")).toMatch(/^"Inter Variable",/u);
+      expect(renderedFontFamily("--font-heading")).toMatch(/^Poppins,/u);
+
+      applyAppearanceFontVariables(root, { ...preferences, sans: "Georgia" });
+      expect(renderedFontFamily("--font-sans")).toMatch(/^Georgia, "Inter Variable",/u);
+      expect(renderedFontFamily("--font-heading")).toMatch(/^Georgia,/u);
+    } finally {
+      if (style === null) root.removeAttribute("style");
+      else root.setAttribute("style", style);
+    }
+  });
+
   it("sizes the composer from the interface size until fonts are set separately", () => {
     const root = document.documentElement;
     const style = root.getAttribute("style");

@@ -1,3 +1,4 @@
+import { PRODUCT_ATTRIBUTION } from "@t3tools/shared/productAttribution";
 import { T, useGT, useMessages } from "gt-react-native";
 import { NativeScrollView } from "../../native/NativeScrollViewMarker";
 import { useSearchToolbarInset } from "../../components/ui/useBarInset";
@@ -102,6 +103,11 @@ export function SettingsOpenSourceLicensesRouteScreen() {
         keyboardDismissMode="on-drag"
         keyboardShouldPersistTaps="handled"
         keyExtractor={thirdPartyLicenseEntryKey}
+        ListHeaderComponent={
+          <Text textRole="footnote" className="px-5 py-3 text-foreground-muted">
+            {PRODUCT_ATTRIBUTION}
+          </Text>
+        }
         ListEmptyComponent={
           <View className="items-center px-6 py-12">
             <Text className="text-center text-base text-foreground-muted">

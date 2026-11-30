@@ -451,6 +451,10 @@
       "types": "./src/thirdPartyLicenses.ts",
       "import": "./src/thirdPartyLicenses.ts"
     },
+    "./productAttribution": {
+      "types": "./src/productAttribution.ts",
+      "import": "./src/productAttribution.ts"
+    },
     "./commandOutput": {
       "types": "./src/commandOutput.ts",
       "import": "./src/commandOutput.ts"

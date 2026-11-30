@@ -24,6 +24,9 @@ import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "../ui/collaps
 import { InputGroup, InputGroupAddon, InputGroupInput } from "../ui/input-group";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
 import { SettingsPageContainer, SettingsSection } from "./settingsLayout";
+import { ProductAttribution } from "./ProductAttribution";
+// The upstream MIT notice this product is distributed under.
+import t3CodeLicense from "../../../../../LICENSE?raw";
 
 class LicenseManifestLoadError extends Schema.TaggedError<LicenseManifestLoadError>()(
   "LicenseManifestLoadError",
@@ -270,6 +273,16 @@ export function OpenSourceLicensesPanel() {
 
   return (
     <SettingsPageContainer>
+      <SettingsSection title={gt("Origin and license")}>
+        <div className="space-y-3 px-3 py-4 text-sm/6 sm:px-4">
+          <p>
+            <ProductAttribution />
+          </p>
+          <pre className="max-h-80 overflow-auto rounded-md bg-muted/50 p-3 font-mono text-xs/5 whitespace-pre-wrap text-muted-foreground">
+            {t3CodeLicense}
+          </pre>
+        </div>
+      </SettingsSection>
       <SettingsSection
         title={gt("Third-party notices")}
         headerAction={

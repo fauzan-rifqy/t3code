@@ -2,6 +2,8 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 
 import "@fontsource-variable/inter";
+import "@fontsource/poppins/latin-400.css";
+import "@fontsource/poppins/latin-500.css";
 import "./index.css";
 
 import { trackKeyboardLayout } from "./keyboardLayout";

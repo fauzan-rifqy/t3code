@@ -12,11 +12,13 @@ import {
   getThemeDefinition,
   getThemeColorsForMode,
   getThemeModes,
+  getThemePreferenceMode,
   getCustomThemes,
   getStandardThemeColors,
   getStoredCustomThemeCollection,
   invalidateCustomThemes,
   installCustomTheme,
+  isKnownThemePreference,
   parseThemeFile,
   parseThemeHalves,
   publishedThemeDefinitions,
@@ -25,7 +27,6 @@ import {
   resolveDesktopTheme,
   resolveThemeAppearance,
   serializeThemeFile,
-  T3_CHAT_THEME,
   GROVE_THEME,
   updateCustomTheme,
   updateThemeColorFamily,
@@ -300,11 +301,11 @@ describe("theme files", () => {
       canvas: canonical("#101827"),
       text: canonical("#eef5ff"),
     });
-    expect(getThemeModes(T3_CHAT_THEME)).toEqual(["light", "dark"]);
-    expect(resolveThemeAppearance(T3_CHAT_THEME.id, true, true)).toBe("dark");
-    expect(resolveDesktopTheme(T3_CHAT_THEME.id, true)).toBe("system");
-    expect(resolveThemeAppearance(T3_CHAT_THEME.id, false, false, "dark")).toBe("dark");
-    expect(resolveDesktopTheme(T3_CHAT_THEME.id, false, "dark")).toBe("dark");
+    expect(getThemeModes(GROVE_THEME)).toEqual(["light", "dark"]);
+    expect(resolveThemeAppearance(GROVE_THEME.id, true, true)).toBe("dark");
+    expect(resolveDesktopTheme(GROVE_THEME.id, true)).toBe("system");
+    expect(resolveThemeAppearance(GROVE_THEME.id, false, false, "dark")).toBe("dark");
+    expect(resolveDesktopTheme(GROVE_THEME.id, false, "dark")).toBe("dark");
     expect(JSON.parse(serializeThemeFile(theme)).variants.dark).toMatchObject({
       canvas: canonical("#101827"),
       text: canonical("#eef5ff"),
@@ -655,8 +656,8 @@ describe("context chip colors", () => {
 
   it("reads at 5:1 on the standard surfaces as index.css paints them", () => {
     const painted = {
-      light: ["#fcfcfc", "#ffffff", "#ebebed"],
-      dark: ["#000000", "#0a0a0a", "#111111", "#141414", "#1e1e1e"],
+      light: ["#fcfcff", "#ffffff", "#f6f6f8", "#ecebfc"],
+      dark: ["#171e22", "#232938", "#2f334e", "#3a3e64"],
     } as const;
     const properties = new Map<string, string>();
     vi.stubGlobal("window", { localStorage: { getItem: () => null } });
@@ -724,6 +725,17 @@ describe("context chip colors", () => {
 });
 
 describe("stored theme preferences", () => {
+  it("resolves the retired T3 Chat theme to the standard look in the appearance it showed", () => {
+    expect(getThemeDefinition("t3-chat")).toBeNull();
+    expect(isKnownThemePreference("t3-chat")).toBe(true);
+    expect(isKnownThemePreference("t3-chat-dark")).toBe(true);
+    expect(canonicalThemePreference("t3-chat")).toBe("system");
+    expect(canonicalThemePreference("t3-chat-dark")).toBe("dark");
+    expect(getThemePreferenceMode("t3-chat")).toBeNull();
+    expect(getThemePreferenceMode("t3-chat-dark")).toBe("dark");
+    expect(resolveThemeAppearance("t3-chat-dark", false, false)).toBe("dark");
+  });
+
   it("lets built-in and published halves unlock an appearance the base theme lacks", () => {
     const lightOnly = parseThemeFile({
       version: THEME_FILE_VERSION,

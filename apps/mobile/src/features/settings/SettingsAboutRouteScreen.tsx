@@ -4,6 +4,7 @@ import { ScreenScrollView as ScrollView } from "../../components/ui/ScreenScroll
 import * as Application from "expo-application";
 import Constants from "expo-constants";
 import { settlePromise } from "@t3tools/client-runtime/state/runtime";
+import { PRODUCT_ATTRIBUTION } from "@t3tools/shared/productAttribution";
 import { useRef, useState } from "react";
 import { Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -128,7 +129,10 @@ function AppSettingsSection() {
   );
 
   return (
-    <SettingsSection title={gt("App", { $context: "settings section about this mobile app" })}>
+    <SettingsSection
+      title={gt("App", { $context: "settings section about this mobile app" })}
+      footer={PRODUCT_ATTRIBUTION}
+    >
       <SettingsRow
         icon="internaldrive"
         label={gt("Client Storage")}

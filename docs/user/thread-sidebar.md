@@ -254,6 +254,23 @@ On web and desktop, right-click a pull request link in a thread and choose
 same link to return to the branch PR, if one exists.
 The linked pull request participates in automatic settlement.
 
+## Reopen Claude artifacts
+
+When Claude publishes a claude.ai artifact from a thread, such as a report or
+dashboard, the thread's row shows an artifact count, and the thread details
+panel lists the artifacts under **Artifacts**. On web and desktop, hover the
+count to see the list, newest first. Click an artifact to open it in the
+thread's browser panel, beside the chat. Cmd-click or Ctrl-click opens it in
+your system browser instead. On mobile, tap the count to choose an artifact.
+
+Artifacts are private to your claude.ai account, so the browser panel may ask
+you to sign in to claude.ai the first time. On desktop you can sign in once or
+[import your browser's sessions](browser-import.md).
+
+Removing an artifact from a thread only takes it off the list; it stays on
+claude.ai. If Claude publishes to it again, it returns. A thread keeps its 20
+most recent artifacts.
+
 ## Find and reference work
 
 On web and desktop, open the command palette with `Cmd/Ctrl+K` to search threads

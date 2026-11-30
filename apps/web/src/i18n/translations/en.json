@@ -12984,5 +12984,11 @@
   "201490988858b511": "withdrawn by {by}",
   "99451a5d2d40440f": "Withdrawn by {by}.",
   "3ee30a50b70fffab": "Withdrawn by {by}: {reason}",
-  "92e129bf413a1220": "withdrawn"
+  "92e129bf413a1220": "withdrawn",
+  "817047065121ef0c": "Artifacts",
+  "b574dacc09deea32": "Remove {title} from this thread",
+  "99c300fe41691c11": "The link could not be opened.",
+  "42e6f9efdb4f2bc4": "Could not open the artifact",
+  "8d788c1f7862cd68": "Could not remove the artifact",
+  "f824237366363418": "{count, plural, one {{count} published artifact} other {{count} published artifacts}}"
 }

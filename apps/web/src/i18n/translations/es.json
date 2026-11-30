@@ -12970,5 +12970,11 @@
   "201490988858b511": "retirada por {by}",
   "99451a5d2d40440f": "Retirada por {by}.",
   "3ee30a50b70fffab": "Retirada por {by}: {reason}",
-  "92e129bf413a1220": "retirada"
+  "92e129bf413a1220": "retirada",
+  "817047065121ef0c": "Artefactos",
+  "b574dacc09deea32": "Quitar {title} de este hilo",
+  "99c300fe41691c11": "No se pudo abrir el enlace.",
+  "42e6f9efdb4f2bc4": "No se pudo abrir el artefacto",
+  "8d788c1f7862cd68": "No se pudo quitar el artefacto",
+  "f824237366363418": "{count, plural, one {{count} artefacto publicado} other {{count} artefactos publicados}}"
 }

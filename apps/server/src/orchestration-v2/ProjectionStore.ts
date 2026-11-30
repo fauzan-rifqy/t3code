@@ -1083,6 +1083,7 @@ export function applyToProjection(
     case "thread.tags-updated":
     case "thread.pull-request-synced":
     case "thread.issue-synced":
+    case "thread.artifact-synced":
       return {
         ...base,
         thread: event.payload,
@@ -1965,6 +1966,9 @@ export function threadShellFromProjection(
       ? {}
       : { branchPullRequest: projection.thread.branchPullRequest }),
     ...(projection.thread.issues === undefined ? {} : { issues: projection.thread.issues }),
+    ...(projection.thread.artifacts === undefined
+      ? {}
+      : { artifacts: projection.thread.artifacts }),
     ...(projection.thread.activeOrderKey === undefined
       ? {}
       : { activeOrderKey: projection.thread.activeOrderKey }),
@@ -2286,6 +2290,9 @@ function shellFromState(input: {
       ? {}
       : { branchPullRequest: input.state.thread.branchPullRequest }),
     ...(input.state.thread.issues === undefined ? {} : { issues: input.state.thread.issues }),
+    ...(input.state.thread.artifacts === undefined
+      ? {}
+      : { artifacts: input.state.thread.artifacts }),
     ...(input.state.thread.activeOrderKey === undefined
       ? {}
       : { activeOrderKey: input.state.thread.activeOrderKey }),
@@ -2553,6 +2560,7 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, SqlClient.SqlClient> =
             case "thread.metadata-updated":
             case "thread.pull-request-synced":
             case "thread.issue-synced":
+            case "thread.artifact-synced":
             case "thread.runtime-mode-updated":
             case "thread.interaction-mode-updated":
             case "thread.model-selection-updated":
@@ -3425,6 +3433,7 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, SqlClient.SqlClient> =
             event.type !== "thread.metadata-updated" &&
             event.type !== "thread.pull-request-synced" &&
             event.type !== "thread.issue-synced" &&
+            event.type !== "thread.artifact-synced" &&
             event.type !== "thread.pull-request-link-updated" &&
             event.type !== "thread.runtime-mode-updated" &&
             event.type !== "thread.interaction-mode-updated" &&

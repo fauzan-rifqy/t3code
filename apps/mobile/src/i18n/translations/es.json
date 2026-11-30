@@ -5687,5 +5687,9 @@
   "1a1beecff68a6e61": "Verificar cuenta de Google",
   "99451a5d2d40440f": "Retirada por {by}.",
   "3ee30a50b70fffab": "Retirada por {by}: {reason}",
-  "201490988858b511": "retirada por {by}"
+  "201490988858b511": "retirada por {by}",
+  "42e6f9efdb4f2bc4": "No se pudo abrir el artefacto",
+  "8d788c1f7862cd68": "No se pudo quitar el artefacto",
+  "f824237366363418": "{count, plural, one {{count} artefacto publicado} other {{count} artefactos publicados}}",
+  "7027b46f95ae398d": "Quitar del hilo"
 }

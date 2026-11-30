@@ -107,6 +107,7 @@ import * as ResourceCleanupService from "./ResourceCleanupService.ts";
 import * as ThreadLaunchService from "./ThreadLaunchService.ts";
 import * as ThreadCommandExecutor from "./ThreadCommandExecutor.ts";
 import * as DelegatedTaskQuestionReactor from "./DelegatedTaskQuestionReactor.ts";
+import * as ThreadArtifactReactor from "./ThreadArtifactReactor.ts";
 import type * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
 
 const layerPlatformTest = Layer.mergeAll(
@@ -4356,6 +4357,158 @@ it.layer(layerTest)("OrchestrationV2LayerLive lifecycle", (it) => {
       yield* worker.drain();
       assert.deepEqual((yield* orchestrator.getThreadShell(threadId))?.issues, []);
       assert.deepEqual((yield* orchestrator.getThreadProjection(threadId)).thread.issues, []);
+    }),
+  );
+
+  it.effect("upserts published artifacts newest first, caps them, and unlinks them", () =>
+    Effect.gen(function* () {
+      const orchestrator = yield* Orchestrator.OrchestratorV2;
+      const worker = yield* EffectWorker.OrchestrationEffectWorkerV2;
+      const maintenance = yield* ProjectionReplay.ProjectionReplay;
+      const threadId = ThreadId.make("runtime-artifact-links");
+      yield* orchestrator.dispatch({
+        type: "thread.create",
+        createdBy: "user",
+        creationSource: "web",
+        commandId: CommandId.make("artifact-link-create"),
+        threadId,
+        projectId: ProjectId.make("artifact-link-project"),
+        title: "Artifact links",
+        modelSelection,
+        runtimeMode: "full-access",
+        interactionMode: "default",
+        branch: null,
+        worktreePath: null,
+      });
+      const urlOf = (index: number) => `https://claude.ai/code/artifact/a${index}`;
+      const link = (index: number, title: string) =>
+        orchestrator.dispatch({
+          type: "thread.artifact.link",
+          commandId: CommandId.make(`artifact-link-${index}-${title}`),
+          threadId,
+          url: urlOf(index),
+          title,
+        });
+      yield* link(1, "First");
+      yield* link(2, "Second");
+      // Republishing refreshes the entry in place of adding another, and moves it first.
+      yield* link(1, "First, revised");
+      yield* worker.drain();
+      assert.deepEqual(
+        (yield* orchestrator.getThreadShell(threadId))?.artifacts?.map(({ url, title }) => ({
+          url,
+          title,
+        })),
+        [
+          { url: urlOf(1), title: "First, revised" },
+          { url: urlOf(2), title: "Second" },
+        ],
+      );
+
+      for (let index = 3; index <= Orchestrator.THREAD_ARTIFACT_LIMIT + 1; index++) {
+        yield* link(index, "More");
+      }
+      yield* worker.drain();
+      const capped = (yield* orchestrator.getThreadShell(threadId))?.artifacts ?? [];
+      assert.equal(capped.length, Orchestrator.THREAD_ARTIFACT_LIMIT);
+      assert.equal(capped[0]?.url, urlOf(Orchestrator.THREAD_ARTIFACT_LIMIT + 1));
+      assert.isFalse(capped.some((entry) => entry.url === urlOf(2)));
+
+      yield* orchestrator.dispatch({
+        type: "thread.artifact.unlink",
+        commandId: CommandId.make("artifact-unlink"),
+        threadId,
+        url: urlOf(1),
+      });
+      yield* worker.drain();
+      // Rebuilding the projection from the event log reaches the same list.
+      assert.isTrue((yield* maintenance.rebuild).valid);
+      const remaining = (yield* orchestrator.getThreadShell(threadId))?.artifacts ?? [];
+      assert.equal(remaining.length, Orchestrator.THREAD_ARTIFACT_LIMIT - 1);
+      assert.isFalse(remaining.some((entry) => entry.url === urlOf(1)));
+    }),
+  );
+
+  it.effect("records artifacts the agent publishes and forgets ones it deletes", () =>
+    Effect.gen(function* () {
+      const orchestrator = yield* Orchestrator.OrchestratorV2;
+      const worker = yield* EffectWorker.OrchestrationEffectWorkerV2;
+      const reactor = yield* ThreadArtifactReactor.ThreadArtifactReactor.pipe(
+        Effect.provide(ThreadArtifactReactor.layer),
+      );
+      const threadId = ThreadId.make("runtime-artifact-reactor");
+      yield* orchestrator.dispatch({
+        type: "thread.create",
+        createdBy: "user",
+        creationSource: "web",
+        commandId: CommandId.make("artifact-reactor-create"),
+        threadId,
+        projectId: ProjectId.make("artifact-reactor-project"),
+        title: "Artifact reactor",
+        modelSelection,
+        runtimeMode: "full-access",
+        interactionMode: "default",
+        branch: null,
+        worktreePath: null,
+      });
+      const url = "https://claude.ai/code/artifact/reactor-1";
+      const now = yield* DateTime.now;
+      const toolEvent = (id: string, input: unknown, output: unknown) => ({
+        id: EventId.make(`event-${id}`),
+        threadId,
+        occurredAt: now,
+        type: "turn-item.updated" as const,
+        payload: {
+          id: TurnItemId.make(id),
+          threadId,
+          runId: null,
+          nodeId: null,
+          providerThreadId: null,
+          providerTurnId: null,
+          nativeItemRef: null,
+          parentItemId: null,
+          ordinal: 1,
+          type: "dynamic_tool" as const,
+          status: "completed" as const,
+          title: null,
+          startedAt: DateTime.formatIso(now),
+          completedAt: DateTime.formatIso(now),
+          updatedAt: DateTime.formatIso(now),
+          toolName: "Artifact",
+          input,
+          output,
+        },
+      });
+      const shellArtifacts = () =>
+        orchestrator
+          .getThreadShell(threadId)
+          .pipe(Effect.map((shell) => shell?.artifacts?.map(({ url, title }) => ({ url, title }))));
+
+      const publish = toolEvent("artifact-publish", { title: "Dashboard" }, `Published ${url}`);
+      yield* reactor.handle(publish);
+      yield* worker.drain();
+      assert.deepEqual(yield* shellArtifacts(), [{ url, title: "Dashboard" }]);
+
+      // The user removes it; the same finished call reported again does not bring it back.
+      yield* orchestrator.dispatch({
+        type: "thread.artifact.unlink",
+        commandId: CommandId.make("artifact-reactor-user-unlink"),
+        threadId,
+        url,
+      });
+      yield* reactor.handle(publish);
+      yield* worker.drain();
+      assert.deepEqual(yield* shellArtifacts(), []);
+
+      // A later republish adds it back, and the agent deleting it removes it.
+      yield* reactor.handle(
+        toolEvent("artifact-republish", { url, title: "Dashboard v2" }, `Updated ${url}`),
+      );
+      yield* worker.drain();
+      assert.deepEqual(yield* shellArtifacts(), [{ url, title: "Dashboard v2" }]);
+      yield* reactor.handle(toolEvent("artifact-delete", { action: "delete", url }, "Deleted."));
+      yield* worker.drain();
+      assert.deepEqual(yield* shellArtifacts(), []);
     }),
   );
 

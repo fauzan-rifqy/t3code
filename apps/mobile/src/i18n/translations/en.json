@@ -5695,5 +5695,9 @@
   "1a1beecff68a6e61": "Verify Google account",
   "99451a5d2d40440f": "Withdrawn by {by}.",
   "3ee30a50b70fffab": "Withdrawn by {by}: {reason}",
-  "201490988858b511": "withdrawn by {by}"
+  "201490988858b511": "withdrawn by {by}",
+  "42e6f9efdb4f2bc4": "Could not open the artifact",
+  "8d788c1f7862cd68": "Could not remove the artifact",
+  "f824237366363418": "{count, plural, one {{count} published artifact} other {{count} published artifacts}}",
+  "7027b46f95ae398d": "Remove from thread"
 }

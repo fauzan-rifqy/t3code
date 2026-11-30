@@ -64,6 +64,7 @@ import {
 } from "./checkpointDiff.ts";
 import { ModelSelection } from "./modelSelection.ts";
 import { ThreadIssueKey, ThreadIssueLink, ThreadIssueLinkSource } from "./issue.ts";
+import { ClaudeArtifactUrl, ThreadArtifactLink } from "./threadArtifact.ts";
 import {
   ThreadLinkedPullRequest,
   ThreadPullRequestLink,
@@ -513,6 +514,8 @@ export const OrchestrationV2AppThread = Schema.Struct({
   branchPullRequest: Schema.optional(Schema.NullOr(ThreadLinkedPullRequest)),
   /** Issues linked to this thread; optional so pre-linking servers still decode. */
   issues: Schema.optional(Schema.Array(ThreadIssueLink)),
+  /** claude.ai Artifacts the agent published, newest first; optional so older servers still decode. */
+  artifacts: Schema.optional(Schema.Array(ThreadArtifactLink)),
   activeProviderThreadId: Schema.NullOr(ProviderThreadId),
   historyOrigin: Schema.optional(OrchestrationV2ThreadHistoryOrigin),
   linkOrigin: Schema.optional(OrchestrationV2LinkOrigin),
@@ -2213,6 +2216,7 @@ export const OrchestrationV2DomainEvent = Schema.Union([
       "thread.metadata-updated",
       "thread.pull-request-synced",
       "thread.issue-synced",
+      "thread.artifact-synced",
       "thread.runtime-mode-updated",
       "thread.interaction-mode-updated",
       "thread.model-selection-updated",
@@ -2423,6 +2427,8 @@ export const OrchestrationV2ThreadShell = Schema.Struct({
   branchPullRequest: Schema.optional(Schema.NullOr(ThreadLinkedPullRequest)),
   /** Issues linked to this thread; optional so pre-linking servers still decode. */
   issues: Schema.optional(Schema.Array(ThreadIssueLink)),
+  /** claude.ai Artifacts the agent published, newest first; optional so older servers still decode. */
+  artifacts: Schema.optional(Schema.Array(ThreadArtifactLink)),
   lineage: OrchestrationV2AppThreadLineage,
   forkedFrom: Schema.NullOr(OrchestrationV2AppThread.fields.forkedFrom),
   activeProviderThreadId: Schema.NullOr(ProviderThreadId),
@@ -3172,6 +3178,7 @@ export const OrchestrationV2DomainEventJson = Schema.Union([
       "thread.marked-unread",
       "thread.pull-request-synced",
       "thread.issue-synced",
+      "thread.artifact-synced",
       "thread.metadata-updated",
       "thread.runtime-mode-updated",
       "thread.interaction-mode-updated",
@@ -3534,6 +3541,20 @@ export const OrchestrationV2Command = Schema.Union([
     commandId: CommandId,
     threadId: ThreadId,
     ...ThreadIssueKey.fields,
+  }),
+  /** Upserts by URL: a republish refreshes the title and time of the existing entry. */
+  Schema.Struct({
+    type: Schema.Literal("thread.artifact.link"),
+    commandId: CommandId,
+    threadId: ThreadId,
+    url: ClaudeArtifactUrl,
+    title: TrimmedNonEmptyString,
+  }),
+  Schema.Struct({
+    type: Schema.Literal("thread.artifact.unlink"),
+    commandId: CommandId,
+    threadId: ThreadId,
+    url: ClaudeArtifactUrl,
   }),
   Schema.Struct({
     type: Schema.Literal("thread.pull-request.watch"),

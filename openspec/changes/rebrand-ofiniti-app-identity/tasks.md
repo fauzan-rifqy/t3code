@@ -23,7 +23,7 @@
 
 ## 5. Integration
 
-- [ ] 5.1 Run `vp run check:changed` and the touched tests with `vp test run`. Verify that both pass, apart from the known local failures recorded for this machine.
+- [x] 5.1 Run `vp run check:changed` and the touched tests with `vp test run`. Verify that both pass, apart from the known local failures recorded for this machine.
 - [ ] 5.2 Build a local macOS DMG with `vp run dist:desktop:dmg:arm64`, rebuild and restart the dev app, and commit to `develop`. Verify that the DMG is named `Ofiniti-Code-…`, installs as "Ofiniti Code.app" next to the old app, opens with existing data, and makes no request to `ingest.t3.codes` or GitHub releases. Then hand the developer the feature list and the old-app cleanup note.
 
 ## Workflow follow-up

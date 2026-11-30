@@ -55,6 +55,8 @@ host and this device are on the same Tailscale network, add the host's
 Tailscale address as a direct route. See
 [Reach one machine several ways](./remote-access.md#reach-one-machine-several-ways).
 
+<a id="the-tunnel-works-but-t3-code-does-not-answer"></a>
+
 ## The tunnel works, but Ofiniti Code does not answer
 
 The host's tunnel is up, but it cannot reach Ofiniti Code on the host. Common causes:
@@ -67,6 +69,8 @@ The host's tunnel is up, but it cannot reach Ofiniti Code on the host. Common ca
 
 Fix: restart Ofiniti Code on the host. For the background service, run
 `t3 service restart`. Then run `t3 connect status` on the host.
+
+<a id="the-t3-connect-address-does-not-resolve-or-answer"></a>
 
 ## The Ofiniti Connect address does not resolve or answer
 
@@ -84,6 +88,8 @@ Fix:
    environment was likely removed from Ofiniti Connect. Link it again: on a desktop
    host, turn **Ofiniti Connect** off and on in **Settings > Sharing & access**. On a
    command-line host, run `t3 connect link`, then restart Ofiniti Code.
+
+<a id="this-device-cant-reach-t3-connect"></a>
 
 ## This device can't reach Ofiniti Connect
 
@@ -137,10 +143,14 @@ Ofiniti Connect signs requests with short-lived proofs. When the clock on this
 device or the host is a few minutes wrong, Ofiniti Connect rejects them. Turn on
 automatic date and time on both devices, then retry.
 
+<a id="the-host-runs-an-older-t3-code"></a>
+
 ## The host runs an older Ofiniti Code
 
 This app needs a newer Ofiniti Code on the host. Update Ofiniti Code on the host. See
 [Updating Ofiniti Code](./updating.md).
+
+<a id="t3-connect-returned-an-error"></a>
 
 ## Ofiniti Connect returned an error
 

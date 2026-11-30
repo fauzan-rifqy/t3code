@@ -32,8 +32,8 @@
 
 ## 7. Integration
 
-- [ ] 7.1 Run `vp run check:changed` and the touched tests with `vp test run`. Verify that both pass, apart from the known local failures recorded for this machine.
-- [ ] 7.2 Rebuild and restart the desktop dev app, commit to `develop`, and hand the developer the list of what changed for UI testing in light and dark on web and desktop.
+- [x] 7.1 Run `vp run check:changed` and the touched tests with `vp test run`. Verify that both pass, apart from the known local failures recorded for this machine.
+- [x] 7.2 Rebuild and restart the desktop dev app, commit to `develop`, and hand the developer the list of what changed for UI testing in light and dark on web and desktop.
 
 ## Workflow follow-up
 

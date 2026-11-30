@@ -22,6 +22,20 @@ import { canSnooze, effectiveSnoozed } from "./threadSettled.ts";
 const environmentId = EnvironmentId.make("environment-v2");
 
 describe("V2 client presentation", () => {
+  it("presents a thread's published artifacts, and none from servers without them", () => {
+    expect(presentThreadShell(environmentId, v2ThreadShell).artifacts).toEqual([]);
+    const artifacts = [
+      {
+        url: "https://claude.ai/code/artifact/abc",
+        title: "Dashboard",
+        publishedAt: "2026-06-20T00:00:00.000Z",
+      },
+    ];
+    expect(presentThreadShell(environmentId, { ...v2ThreadShell, artifacts }).artifacts).toEqual(
+      artifacts,
+    );
+  });
+
   it("an async question allows snooze and wakes an older snooze", () => {
     const runId = RunId.make("run-async-question");
     const running = {

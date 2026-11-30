@@ -58,6 +58,7 @@ import * as ProjectStore from "../src/orchestration-v2/ProjectStore.ts";
 import * as ProjectService from "../src/project/ProjectService.ts";
 import * as ProjectEnrichmentService from "../src/project/ProjectEnrichmentService.ts";
 import * as OrchestrationHttp from "../src/orchestration-v2/http.ts";
+import { THREAD_ARTIFACT_LIMIT } from "../src/orchestration-v2/Orchestrator.ts";
 import * as ServerHttp from "../src/http.ts";
 import { subscribeOrchestrationV2Thread, subscribeOrchestrationV2Shell } from "../src/ws.ts";
 import {
@@ -313,6 +314,12 @@ const synchronized = (queue: Queue.Queue<StreamItem>) =>
     ),
   );
 
+const CAPPED_ARTIFACTS = Array.from({ length: THREAD_ARTIFACT_LIMIT }, (_, index) => ({
+  url: `https://claude.ai/code/artifact/0f8e2c1a-3b4d-4e5f-8a9b-${String(index).padStart(12, "0")}`,
+  title: `Published report ${index + 1}`,
+  publishedAt: "2026-06-01T00:00:00.000Z",
+}));
+
 it.live("reports V2 thread HTTP and WebSocket transfer budgets", () =>
   Effect.gen(function* () {
     const runs: TransferBudgetRun[] = [];
@@ -325,7 +332,10 @@ it.live("reports V2 thread HTTP and WebSocket transfer budgets", () =>
         Effect.gen(function* () {
           const sink = yield* EventSink.EventSinkV2;
           const projection = yield* ProjectionStore.ProjectionStoreV2;
-          yield* sink.write({ events: [threadCreated(provider)] });
+          // A thread at its artifact cap, so shell budgets cover the largest list a row carries.
+          yield* sink.write({
+            events: [threadCreated(provider, THREAD_ID, { artifacts: CAPPED_ARTIFACTS })],
+          });
           for (let index = 0; index < TRANSFER_HISTORY_TURN_COUNT; index++)
             yield* sink.write({ events: turnEvents(provider, index, false) });
           const context = yield* Effect.context<Layer.Success<typeof layerServices>>();
@@ -369,6 +379,7 @@ it.live("reports V2 thread HTTP and WebSocket transfer budgets", () =>
             Buffer.from(shellSnapshot.decodedBody).toString(),
           );
           assert.equal(decodedShell.threads.length, 1);
+          assert.lengthOf(decodedShell.threads[0]?.artifacts ?? [], THREAD_ARTIFACT_LIMIT);
           const sequence = decodedThread.snapshotSequence;
           assert.equal(decodedShell.snapshotSequence, sequence);
           const url = `${base.replace("http:", "ws:")}/ws`;

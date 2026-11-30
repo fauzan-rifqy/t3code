@@ -27,12 +27,17 @@ When an agent's `Artifact` tool call publishes a page and returns a claude.ai ar
 
 ### Requirement: Artifact titles are readable
 
-Each recorded artifact SHALL have a title. The title SHALL be the publish call's `title` input when one is given. Otherwise it SHALL be the published file's base name without its extension. If neither exists, it SHALL be the URL.
+Each recorded artifact SHALL have a title. The title SHALL be the publish call's `title` input when one is given, then the title the publish result reports, then the published file's base name without its extension, and the URL when none of these exists.
 
 #### Scenario: Title from input
 
 - **WHEN** an artifact is published with `title: "Error rate dashboard"`
 - **THEN** its entry's title is "Error rate dashboard"
+
+#### Scenario: Update that only sends files
+
+- **WHEN** an artifact titled "Hero page inspiration" is updated with only `file_path: ".../canvas.json"`, and the result reports `title: "Hero page inspiration"`
+- **THEN** its entry's title stays "Hero page inspiration"
 
 #### Scenario: Title from file name
 
@@ -87,27 +92,36 @@ On web and desktop, a sidebar thread row with one or more artifacts SHALL show a
 
 ### Requirement: User can open an artifact
 
-On web and desktop, activating an artifact entry SHALL open its URL the same way other links in a thread open. When the user has chosen to open links in the app and the thread's environment supports the browser panel, it SHALL open as a tab in the thread's side browser panel. Otherwise it SHALL open in the system browser.
+On web and desktop, activating an artifact entry SHALL open it as a tab in its thread's side browser panel, beside the chat, whatever the general link setting is. It SHALL open in the system browser instead on a Cmd-click or Ctrl-click, when the thread's environment has no browser panel, or when the panel fails to open.
 
 #### Scenario: Open in the side panel
 
-- **WHEN** the user has chosen to open links in the app and clicks an artifact title in the sidebar hover card
-- **THEN** the artifact opens as a tab in that thread's browser panel, beside the chat
-
-#### Scenario: Open in the system browser
-
-- **WHEN** the user has chosen to open links in the system browser, or the browser panel is unavailable for the thread's environment
-- **THEN** the artifact URL opens in the system browser
+- **WHEN** the user clicks an artifact title in the sidebar hover card or the thread details panel
+- **THEN** the artifact opens as a tab in that thread's browser panel, beside the chat, and the sidebar switches to that thread if another one is showing
 
 #### Scenario: Modifier click
 
 - **WHEN** the user Cmd-clicks or Ctrl-clicks an artifact title
-- **THEN** the artifact URL opens in the system browser, whatever the link setting is
+- **THEN** the artifact URL opens in the system browser
 
-#### Scenario: Panel cannot open
+#### Scenario: No browser panel
 
-- **WHEN** opening the artifact in the browser panel fails
+- **WHEN** the thread's environment has no browser panel, or opening the panel fails
 - **THEN** the artifact URL opens in the system browser instead
+
+### Requirement: Thread details panel lists artifacts
+
+On web and desktop, the thread details panel SHALL list the thread's artifacts in an Artifacts section, newest first, with the same open and remove actions as the sidebar. It SHALL show no Artifacts section while the thread has none.
+
+#### Scenario: Thread with artifacts
+
+- **WHEN** the user views the details panel of a thread with one artifact
+- **THEN** an Artifacts section lists it by title, and clicking it opens it in the browser panel
+
+#### Scenario: Thread without artifacts
+
+- **WHEN** the user views the details panel of a thread with no artifacts
+- **THEN** no Artifacts section is shown
 
 ### Requirement: User can remove an artifact from a thread
 

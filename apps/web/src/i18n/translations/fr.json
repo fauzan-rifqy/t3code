@@ -12975,5 +12975,11 @@
   "201490988858b511": "retirée par {by}",
   "99451a5d2d40440f": "Retirée par {by}.",
   "3ee30a50b70fffab": "Retirée par {by} : {reason}",
-  "92e129bf413a1220": "retirée"
+  "92e129bf413a1220": "retirée",
+  "817047065121ef0c": "Artefacts",
+  "b574dacc09deea32": "Retirer {title} de ce fil",
+  "99c300fe41691c11": "Impossible d’ouvrir le lien.",
+  "42e6f9efdb4f2bc4": "Impossible d’ouvrir l’artefact",
+  "8d788c1f7862cd68": "Impossible de retirer l’artefact",
+  "f824237366363418": "{count, plural, one {{count} artefact publié} other {{count} artefacts publiés}}"
 }

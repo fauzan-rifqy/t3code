@@ -5693,5 +5693,9 @@
   "1a1beecff68a6e61": "Google-Konto bestätigen",
   "99451a5d2d40440f": "Zurückgezogen von {by}.",
   "3ee30a50b70fffab": "Zurückgezogen von {by}: {reason}",
-  "201490988858b511": "zurückgezogen von {by}"
+  "201490988858b511": "zurückgezogen von {by}",
+  "42e6f9efdb4f2bc4": "Das Artefakt konnte nicht geöffnet werden",
+  "8d788c1f7862cd68": "Das Artefakt konnte nicht entfernt werden",
+  "f824237366363418": "{count, plural, one {{count} veröffentlichtes Artefakt} other {{count} veröffentlichte Artefakte}}",
+  "7027b46f95ae398d": "Aus Thread entfernen"
 }

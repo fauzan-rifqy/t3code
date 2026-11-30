@@ -672,6 +672,8 @@ function commandThreadId(command: OrchestrationV2ServerCommand): ThreadId {
     case "thread.pull-request-link.sync":
     case "thread.issue.link":
     case "thread.issue.unlink":
+    case "thread.artifact.link":
+    case "thread.artifact.unlink":
     case "thread.pull-request.watch":
     case "thread.pull-request-watch.sync":
     case "thread.pull-request-watch.checks-reopen":
@@ -966,6 +968,8 @@ function legacyPullRequestLink(
 }
 
 const DELEGATED_RESULT_INLINE_BYTES = 16_000;
+/** Bounds the artifact list each thread shell carries over the wire. */
+export const THREAD_ARTIFACT_LIMIT = 20;
 
 function delegatedCompletionWakeDetail(
   taskIds: ReadonlyArray<string>,
@@ -4479,6 +4483,8 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
           | "thread.pull-request-link.sync"
           | "thread.issue.link"
           | "thread.issue.unlink"
+          | "thread.artifact.link"
+          | "thread.artifact.unlink"
           | "thread.pull-request.watch"
           | "thread.pull-request-watch.sync"
           | "thread.pull-request-watch.checks-reopen"
@@ -5412,6 +5418,23 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
             updatedAt: now,
           };
         }
+        case "thread.artifact.link":
+        case "thread.artifact.unlink": {
+          const links = thread.artifacts ?? [];
+          const others = links.filter((link) => link.url !== command.url);
+          if (command.type === "thread.artifact.unlink") {
+            if (others.length === links.length) return thread;
+            return { ...thread, artifacts: others, updatedAt: now };
+          }
+          return {
+            ...thread,
+            artifacts: [
+              { url: command.url, title: command.title, publishedAt: DateTime.formatIso(now) },
+              ...others,
+            ].slice(0, THREAD_ARTIFACT_LIMIT),
+            updatedAt: now,
+          };
+        }
         case "thread.pull-request-watch.checks-reopen": {
           const linked = threadPullRequestsOf(thread);
           if (!linked.some((link) => link.watch?.checksPending !== undefined)) return thread;
@@ -5666,6 +5689,9 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         case "thread.issue.link":
         case "thread.issue.unlink":
           return "thread.issue-synced" as const;
+        case "thread.artifact.link":
+        case "thread.artifact.unlink":
+          return "thread.artifact-synced" as const;
         case "thread.runtime-mode.set":
           return "thread.runtime-mode-updated" as const;
         case "thread.interaction-mode.set":
@@ -16198,6 +16224,8 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       case "thread.pull-request-link.sync":
       case "thread.issue.link":
       case "thread.issue.unlink":
+      case "thread.artifact.link":
+      case "thread.artifact.unlink":
       case "thread.pull-request.watch":
       case "thread.pull-request.sync":
       case "thread.title.regeneration.complete":

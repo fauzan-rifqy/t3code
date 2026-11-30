@@ -33,7 +33,7 @@ Claude Code's `Artifact` tool is not specially classified. It becomes a `dynamic
 
 ### 1. Detect publishes in a reactor, not in the Claude adapter
 
-Add `ThreadArtifactReactor`, modeled on `PullRequestSyncReactor`. It handles `turn-item.updated` events whose item is a `dynamic_tool` named `Artifact` with a completed status. It parses the input's `action` (a missing action means `publish`) and the claude.ai artifact URL in the output text. It then calls `ThreadArtifactService.link` or `.unlink`, which dispatch the commands.
+Add `ThreadArtifactReactor`, modeled on `PullRequestSyncReactor`. It handles `turn-item.updated` events whose item is a `dynamic_tool` named `Artifact` with a completed status. It parses the input's `action` (a missing action means `publish`) and the claude.ai artifact URL in the output text. It then dispatches `thread.artifact.link` or `thread.artifact.unlink`. The command id is derived from the tool item's id, so the orchestrator replays its receipt when the same finished call is reported again, and a repeat cannot undo the user removing the artifact.
 
 - **Why:** the adapter stays a translation layer ("complexity at the adapter boundary" means wire quirks, not product reactions). Event handling is ordered per thread, like PR linking. Any future provider that emits an `Artifact` dynamic tool works with no further changes.
 - **Alternative considered:** extract the URL in `buildToolCallArtifacts` and add a new turn item field. That changes a hot adapter path and the wire schema for every tool call, so it was rejected.
@@ -65,29 +65,29 @@ ThreadArtifactLink = Schema.Struct({
 
 The remove action is gated with `permissionAtom` and declared in `CLIENT_GUARDED_RPC_SCOPES`, matching issue unlinking. The design adds no animation.
 
-### 4. Open through `useOpenLink`, so artifacts can show in the side browser panel
+### 4. Open in the browser panel, not through the link setting
 
-On web and desktop, rows open artifacts with `useOpenLink(threadRef)` (`apps/web/src/browser/useOpenLink.ts:23`), the same path PR links and chat links use. `resolveLinkTarget` (`browserLinkTarget.ts:25`) makes the decision:
-
-- **Side panel:** the artifact opens as a tab in the thread's browser panel, through `openUrlInPreview`, when the user's `browserLinkTarget` setting is `"app"` and `canOpenLinksInApp` holds (the preview scope, and the panel being available for the environment).
-- **System browser:** used when the setting is `"system"`, on Cmd-click, Ctrl-click or middle-click, when the panel is unavailable, and as the fallback if opening the panel fails (`api.shell.openExternal`).
+On web and desktop, `useOpenThreadArtifact` (`apps/web/src/components/artifacts/ThreadArtifactList.tsx`) opens an artifact with `openUrlInPreview`. That opens a tab in the thread's browser panel and shows the panel, the way the Servers section opens a local server. It uses `api.shell.openExternal` only on Cmd-click or Ctrl-click, when `canOpenLinksInApp` is false, or when the panel fails to open. When it opens the panel from the sidebar, the sidebar switches to that thread, because the panel shows beside its thread.
 
 **Signing in.** Artifacts are private by default, so the panel's first visit can show claude.ai's sign-in page.
 
 - **Desktop:** the panel runs with persistent browser profiles. The user signs in once, or imports cookies from another browser (`docs/user/browser-import.md`), and the session sticks.
 - **Web and remote environments:** the tab runs in the environment's server browser and streams to the client. Sign-in works the same way but lives on that machine.
 
-**Why:** artifacts show beside the chat with no new viewer code, and they behave exactly like every other link in T3 Code, including the user's existing preference.
+**Why:** the user asked for artifacts to open beside the chat. An artifact is something to look at while working with the agent, like a local server preview, not an ordinary outbound link, so it ignores the general link setting.
 
 **Alternatives considered:**
 
-- _Always open in the system browser._ This avoids the first sign-in, but it ignores a preference the user already set and loses the side-by-side view. Rejected.
-- _Always open in the panel, whatever the setting._ Special-casing one link type is surprising. Rejected.
+- _Follow the general link setting, like PR links._ This was the first version, but with the default setting artifacts opened in the system browser, which missed the point. Rejected.
 - _Embed the artifact page in an iframe in the thread._ claude.ai controls whether its pages can be framed, and this would need new viewer code. Out of scope.
+
+### 4a. Thread details panel section
+
+`ThreadArtifactsPanel` adds an Artifacts section to the thread details panel, after Version Control, using the same `ThreadArtifactList` as the sidebar hover card. It shows only at full density and only while the thread has artifacts. It reads `useQuietThreadShell`, so streaming ticks do not re-render it. It has no visibility toggle in Settings → Thread details items. An empty thread shows nothing, so a toggle can wait until someone asks for one.
 
 ### 5. Mobile
 
-The thread list row (`apps/mobile/src/features/threads/thread-list-v2-items.tsx`) shows the artifact count next to the PR indicator. Thread detail adds a compact "Artifacts" list that opens with `Linking.openURL` and offers remove through the same RPC.
+The thread list row (`apps/mobile/src/features/threads/thread-list-v2-items.tsx`) shows the artifact count next to the PR indicator. Tapping it opens a native menu, the mobile counterpart of the web hover card: each artifact opens with `Linking.openURL`, and a Remove submenu sends the same unlink command.
 
 ### 6. Providers
 

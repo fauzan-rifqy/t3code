@@ -45,6 +45,7 @@ import type { WsRpcProtocolClient } from "../rpc/protocol.ts";
 import { v2Now, v2Projection, v2ThreadId } from "../state/orchestrationV2TestFixtures.ts";
 import {
   archiveThread,
+  unlinkThreadArtifact,
   interruptThreadTurn,
   promoteQueuedRun,
   revertThreadCheckpoint,
@@ -182,6 +183,24 @@ describe("V2 environment commands", () => {
 
       expect(commands).toEqual([
         { type: "thread.archive", commandId: "queued-command", threadId: "thread-1" },
+      ]);
+    }).pipe(Effect.provide(layerTestRandom)),
+  );
+
+  it.effect("removes a published artifact from its thread", () =>
+    Effect.gen(function* () {
+      const commands: OrchestrationV2Command[] = [];
+      const supervisor = yield* makeSupervisor({ commands, projects: [] });
+      const url = "https://claude.ai/code/artifact/abc";
+
+      yield* unlinkThreadArtifact({
+        commandId: CommandId.make("unlink-artifact"),
+        threadId: ThreadId.make("thread-1"),
+        url,
+      }).pipe(Effect.provideService(EnvironmentSupervisor.EnvironmentSupervisor, supervisor));
+
+      expect(commands).toEqual([
+        { type: "thread.artifact.unlink", commandId: "unlink-artifact", threadId: "thread-1", url },
       ]);
     }).pipe(Effect.provide(layerTestRandom)),
   );

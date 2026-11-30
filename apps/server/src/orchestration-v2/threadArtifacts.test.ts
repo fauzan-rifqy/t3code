@@ -4,11 +4,12 @@ import {
   type OrchestrationV2TurnItem,
   type OrchestrationV2TurnItemStatus,
 } from "@t3tools/contracts";
+import * as DateTime from "effect/DateTime";
 import { describe, expect, it } from "vite-plus/test";
 
 import { artifactToolEffect, canonicalArtifactUrl } from "./threadArtifacts.ts";
 
-const at = "2026-11-26T10:00:00.000Z";
+const at = DateTime.makeUnsafe("2026-11-26T10:00:00.000Z");
 const url = "https://claude.ai/code/artifact/0f8e2c1a-3b4d-4e5f-8a9b-0c1d2e3f4a5b";
 
 // Shaped like a Claude Code `Artifact` tool result as the Claude adapter records it.

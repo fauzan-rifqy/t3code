@@ -49,24 +49,25 @@ _Alternative:_ a new lightweight "open PR count" RPC. Rejected: it adds wire sur
 
 Each row reuses `PullRequestRowGlyph` (state and draft glyph), the checks and review-decision indicators, and the row classes from `PullRequestRow`, at a denser size, inside a bordered surface using existing `ui` tokens. Clicking a row (or Enter) opens a `Menu` from `components/ui/menu` with **Review**, **Address feedback**, a separator, and **Open pull request**. The last one opens the pull request in the thread's right panel, as linked pull requests do. The overview never restyles `ui` exports (`shadcn/no-restyle`). It composes them.
 
-### One hook runs a pull request task end to end
+### One hook prepares the task; the draft's own composer sends it
 
-`useStartPullRequestTask({ environmentId, projectId, workspaceRoot })` returns `{ pending, start(entry, kind) }`, where `kind` is `"review" | "address-feedback"`. `start`:
+`useStartPullRequestTask({ environmentId, workspaceRoot, sourceDraftId })` returns `{ start(entry, kind), pending, disabledReason }`, where `kind` is `"review" | "address-feedback"`. `start`:
 
-1. Returns early if a task is already pending (one at a time, like `startHandoff`).
-2. Shows a loading toast. Dismissing it before the send sets a cancel flag that every later step checks.
-3. Snapshots the page draft's provider, model and permission mode, as the composer would resolve them for a send from this draft. The page draft's text is not read or cleared.
-4. Opens a fresh draft for the project (`useNewThreadHandler`), runs `prepareThread.run({ reference: entry.url, mode: "worktree", threadId })`, and re-points the draft at the returned branch and worktree. These are the same calls `startHandoff` makes. Factor those three steps out of `startHandoff` into a shared `checkoutPullRequestIntoDraft` so both paths keep one implementation.
-5. Records `checkoutPullRequest` on the draft, and records a fixed `title` (below).
-6. If `isOnPullRequestHead` is false, writes the task into the draft's composer, navigates to the draft, and shows the existing `offHeadPullRequestCheckoutToast`. It stops without sending.
-7. Otherwise calls `startThreadTurn` with `bootstrap.createThread` (project, fixed title, model, permission mode, default interaction mode, branch, worktree path) and no `titleSeed`. The message text is the task, and its context holds the pull request reference chip built with `buildPullRequestContext` and `buildMessageContext`, as hand-offs attach today. It then links the pull request to the thread with `usePullRequestLinking(...).changeLink(threadRef, url, true)` (best effort, like `linkCheckoutPullRequest`) and navigates to the thread route.
-8. If the send fails, it writes the task into the draft, navigates to it, and shows an error toast. The user can press Send to retry.
+1. Returns early if a task is already running (one at a time, like `startHandoff`).
+2. Shows a loading toast. Dismissing it before the checkout finishes cancels the task before it touches a draft.
+3. Reads the page draft's permission mode. The page draft's text is never read or sent. The model needs no copying: opening a draft from the page already carries the page composer's model pick.
+4. Runs the shared `checkoutPullRequestIntoDraft`, factored out of `startHandoff`: it opens a draft for the project (`useNewThreadHandler`), runs `prepareThread.run({ reference: entry.url, mode: "worktree", threadId })`, re-points the draft at the returned branch and worktree, and records `checkoutPullRequest` on it.
+5. Records the fixed `title` and the page's permission mode on that draft, and writes the task (prompt and pull request chip) into its composer with `writeHandoffToComposer`.
+6. If `isOnPullRequestHead` is false, stops there with the existing `offHeadPullRequestCheckoutToast`, so the user decides whether to send.
+7. Otherwise queues the draft in `composerAutoSubmit`. The draft's `ChatComposer` takes the request once its provider catalog is known, its environment is reachable and the task is in its prompt, then submits exactly as a Send press would. When the composer cannot send (for example, no provider is ready), it keeps the task and says why.
 
-_Alternative:_ reuse `startHandoff` as-is, then programmatically trigger the composer's Send. Rejected: the send pipeline lives in `ChatView`/`useComposerSend` and belongs to the thread on screen. Driving it from the overview would couple two drafts' lifecycles and race the route change.
+The composer's own send then does the rest unchanged: it resolves provider, model and options, launches the thread on the existing worktree with the draft's `title`, links the checked-out pull request (`checkoutPullRequest`), promotes the draft to the thread, and on failure restores the task into the composer with an error.
+
+_Alternative:_ have the hook call `startThreadTurn` with its own bootstrap. Rejected during implementation: the composer derives the model selection, its options and effort, the outgoing prompt format and the workspace bootstrap from many hooks, and promoting a draft on screen into a thread is the send path's job. Re-deriving those in a second place would drift. A queued, one-shot submit keeps one send path.
 
 ### Fixed titles travel on the draft, so the fallback keeps them
 
-Add an optional `title` to `DraftSessionState` and its persisted schema, set through `setDraftThreadContext` next to `checkoutPullRequest`. The hook uses it directly when it sends. In the fallback paths, the user sends from the composer, and `useComposerSend` uses `draft.title` as `createThread.title` and omits `titleSeed` when it is set. Generation is then off, and the server keeps the title. The draft's header shows `draft.title` when present, so the user sees `#42-Review` before sending. Titles are built by one helper: `pullRequestTaskThreadTitle(number, kind)` returns `#42-Review` or `#42-Address-Feedback`. The format is fixed and not translated, because it is a thread name the user asked for verbatim.
+Add an optional `title` to `DraftSessionState` and its persisted schema, set through `setDraftThreadContext` next to `checkoutPullRequest`. Every send of such a draft, queued or pressed by the user, goes through `useComposerSend`, which uses `draft.title` as `createThread.title` and omits `titleSeed` when it is set. Generation is then off, and the server keeps the title. The draft's header shows `draft.title` when present, so the user sees `#42-Review` before sending. Titles are built by one helper: `pullRequestTaskThreadTitle(number, kind)` returns `#42-Review` or `#42-Address-Feedback`. The format is fixed and not translated, because it is a thread name the user asked for verbatim.
 
 ### Prompts live beside the existing hand-off builders
 

@@ -1043,6 +1043,38 @@ it.effect("arms durable title generation after accepting the first message", () 
   }),
 );
 
+it.effect("keeps a title chosen before the first message instead of generating one", () =>
+  Effect.gen(function* () {
+    const harness = makeHarness();
+    yield* Effect.gen(function* () {
+      const launches = yield* ThreadLaunch.ThreadLaunchService;
+      const threads = yield* ThreadManagement.ThreadManagementService;
+      const outbox = yield* EffectOutbox.EffectOutboxV2;
+      // A pull request task names its thread; the client launches it without asking for a title.
+      const input = {
+        ...launchInput({
+          command: "command:launch:chosen-title",
+          thread: "thread:launch:chosen-title",
+          message: "Review PR #42.",
+        }),
+        title: "#42-Review",
+      };
+      const launched = yield* launches.launch(input);
+
+      const projection = yield* threads.getThreadProjection(launched.threadId);
+      assert.equal(projection.thread.title, "#42-Review");
+      assert.equal(projection.thread.titleRegeneration, undefined);
+      assert.deepEqual(
+        (yield* outbox.listByCommandId(input.commandId))
+          .map((effect) => effect.request.type)
+          .filter((type) => type === "thread-title.generate"),
+        [],
+      );
+      assert.equal(harness.generateThreadTitle.mock.calls.length, 0);
+    }).pipe(Effect.provide(harness.layer));
+  }),
+);
+
 it.effect("a rejected initial message leaves no title change and no new thread", () =>
   Effect.gen(function* () {
     const harness = makeHarness({ adapters: [adapter, claudeAdapter] });

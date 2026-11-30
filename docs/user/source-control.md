@@ -226,6 +226,25 @@ Choose how commit messages and pull request titles and descriptions are written 
 project's instructions and recent commit subjects. **Custom instructions** applies your own
 instructions to commits and pull requests.
 
+## Start from the new thread page
+
+On web and desktop, a new thread in a project whose repository is on a connected host lists the
+project's open pull requests above the composer, most recently updated first. **View all** opens
+the rest on the **Pull requests** page. A project with no hosted remote shows nothing there.
+
+Select a pull request to start work on it in a new thread:
+
+- **Review** asks the agent to review it without changing code or posting anything, and to reply
+  with a table of findings sorted by severity: mandatory, recommended, then minor. The thread is
+  named `#42-Review`.
+- **Address feedback** asks the agent to fix its unresolved review comments and failing checks. The
+  thread is named `#42-Address-Feedback`.
+
+Both check the pull request out in its own worktree, link it to the new thread, and send the task
+right away with the model and permission mode chosen on the page. Anything you typed there stays
+in that draft. If the checkout can't be confirmed at the pull request's latest commit, the task
+waits in the new thread's composer instead, so you can check the branch before you send it.
+
 ## Review and merge
 
 Open **Pull requests** to review changes and comments, request reviewers, check out a branch,

@@ -300,6 +300,7 @@ import {
 import { useEnvironmentShellHasSnapshot } from "../state/shell";
 import { ChatComposer, type ChatComposerHandle } from "./chat/ChatComposer";
 import { DraftHeroHeadline } from "./chat/DraftHeroHeadline";
+import { ProjectOverview } from "./chat/ProjectOverview";
 import { ExpandedImageDialogHost, openExpandedImagePreview } from "./chat/ExpandedImageDialog";
 import {
   BranchRestoreConfirmHost,
@@ -3289,6 +3290,18 @@ export default function ChatView(props: ChatViewProps) {
     void onComposerSendStable();
   };
   const resendAfterWorkLocallyStable = useStableCallback(resendAfterWorkLocally);
+  // The send's own guards, so a send queued for this draft waits for them instead of being dropped.
+  const queuedSendReady =
+    isLocalDraftThread &&
+    activeProject !== null &&
+    !isSendBusy &&
+    !isRevertingCheckpoint &&
+    !threadDetailLoading &&
+    clientSettingsHydrated &&
+    !needsLoadBalancing &&
+    !activeEnvironmentUnavailable &&
+    !activePendingUserInput &&
+    !feedbackUploading;
   const workLocallyResendReady =
     workLocallyResendDraftId !== null &&
     workLocallyResendDraftId === draftId &&
@@ -3806,6 +3819,16 @@ export default function ChatView(props: ChatViewProps) {
                           activeProjectRef={activeProjectRef}
                           activeProjectTitle={activeProject?.title ?? null}
                         />
+                        {activeProject !== null && !activeProjectIsScratch ? (
+                          <ProjectOverview
+                            environmentId={activeProject.environmentId}
+                            projectId={activeProject.id}
+                            workspaceRoot={activeProject.workspaceRoot}
+                            draftId={draftId}
+                            threadRef={activeThreadRef}
+                            className="mt-6 [@media(max-height:34rem)]:hidden"
+                          />
+                        ) : null}
                       </div>
                     </div>
                   ) : null}
@@ -3940,6 +3963,7 @@ export default function ChatView(props: ChatViewProps) {
                                 lockedProvider={modelPickerLockedProvider}
                                 providerStatuses={providerStatuses as ServerProvider[]}
                                 providerCatalogKnown={serverConfig !== null}
+                                queuedSendReady={queuedSendReady}
                                 activeProjectDefaultModelSelection={
                                   activeProjectDefaultModelSelection
                                 }

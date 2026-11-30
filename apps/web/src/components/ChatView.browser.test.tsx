@@ -26,6 +26,7 @@ import { AppRoot } from "~/AppRoot";
 // The route loads ChatView lazily, and its first transform (React Compiler over ~4k lines)
 // takes 6-11s; importing it here keeps that out of the test's timeout.
 import "~/components/ChatView";
+import { requestComposerAutoSubmit, takeComposerAutoSubmit } from "~/composerAutoSubmit";
 import { DraftId, useComposerDraftStore } from "~/composerDraftStore";
 import { selectThreadDiffPanelSelection, useDiffPanelStore } from "~/diffPanelStore";
 import { __setClientSettingsForTests } from "~/hooks/useSettings";
@@ -433,6 +434,119 @@ it("a new draft does not load its reserved thread before the server lists it", a
     .filter((url) => url.includes(`/api/orchestration/threads/${threadId}/`));
   // A 404 here marks the thread deleted, and the view never loads it once the send creates it.
   expect(threadRequests).toEqual([]);
+});
+
+it("a draft with a chosen title shows it and launches without generating one", async () => {
+  using _environment = installFakeEnvironment([]);
+  __setClientSettingsForTests({
+    ...DEFAULT_CLIENT_SETTINGS,
+    onboardingCompletedAt: "2026-01-01T00:00:00.000Z",
+  });
+  const draftId = DraftId.make("draft-chosen-title");
+  useComposerDraftStore
+    .getState()
+    .setProjectDraftThreadId(scopeProjectRef(ENVIRONMENT_ID, PROJECT_ID), draftId, {
+      threadId: ThreadId.make("thread-chosen-title"),
+      title: "#42-Review",
+    });
+  using launch = holdRpc(ORCHESTRATION_V2_WS_METHODS.launchThread, Effect.interrupt);
+  const router = getRouter(createMemoryHistory({ initialEntries: [`/draft/${draftId}`] }));
+  await router.load();
+  await using _app = await render(<AppRoot router={router} />, {
+    // AppRoot brings its own router.
+    router: false,
+  });
+  const editor = page.getByTestId("composer-editor");
+  await expect.element(editor).toBeVisible();
+  await expect.element(page.getByText("render", { exact: true }).first()).toBeVisible();
+  await expect.element(page.getByText("#42-Review").first()).toBeVisible();
+
+  await userEvent.click(editor);
+  await insertText("Review PR #42.");
+  await userEvent.keyboard("{Enter}");
+
+  await vi.waitFor(() => expect(launch.calls).toHaveLength(1));
+  expect(launch.calls[0]).toMatchObject({ title: "#42-Review", generateTitle: false });
+});
+
+it("a draft queued to send by itself launches on its worktree with its title", async () => {
+  using _environment = installFakeEnvironment([]);
+  __setClientSettingsForTests({
+    ...DEFAULT_CLIENT_SETTINGS,
+    onboardingCompletedAt: "2026-01-01T00:00:00.000Z",
+  });
+  const draftId = DraftId.make("draft-queued-review");
+  const store = useComposerDraftStore.getState();
+  store.setProjectDraftThreadId(scopeProjectRef(ENVIRONMENT_ID, PROJECT_ID), draftId, {
+    threadId: ThreadId.make("thread-queued-review"),
+    branch: "feat/page",
+    worktreePath: "/repo-worktrees/pr-42",
+    envMode: "worktree",
+    title: "#42-Review",
+    checkoutPullRequest: { url: "https://github.com/owner/repo/pull/42", branch: "feat/page" },
+  });
+  store.setPrompt(draftId, "Review PR #42.");
+  requestComposerAutoSubmit(draftId);
+  using launch = holdRpc(ORCHESTRATION_V2_WS_METHODS.launchThread, Effect.interrupt);
+  const router = getRouter(createMemoryHistory({ initialEntries: [`/draft/${draftId}`] }));
+  await router.load();
+  await using _app = await render(<AppRoot router={router} />, {
+    // AppRoot brings its own router.
+    router: false,
+  });
+  await expect.element(page.getByText("render", { exact: true }).first()).toBeVisible();
+
+  await vi.waitFor(() => expect(launch.calls).toHaveLength(1));
+  expect(launch.calls[0]).toMatchObject({
+    title: "#42-Review",
+    generateTitle: false,
+    workspaceStrategy: {
+      type: "existing_worktree",
+      worktreePath: "/repo-worktrees/pr-42",
+      branch: "feat/page",
+    },
+    initialMessage: { text: expect.stringContaining("Review PR #42.") },
+  });
+  // The request is used once; a later visit to the draft does not send again.
+  expect(takeComposerAutoSubmit(draftId)).toBe(false);
+});
+
+it("a queued send that fails puts the task back in its titled draft", async () => {
+  using _environment = installFakeEnvironment([]);
+  __setClientSettingsForTests({
+    ...DEFAULT_CLIENT_SETTINGS,
+    onboardingCompletedAt: "2026-01-01T00:00:00.000Z",
+  });
+  const draftId = DraftId.make("draft-queued-refused");
+  const store = useComposerDraftStore.getState();
+  store.setProjectDraftThreadId(scopeProjectRef(ENVIRONMENT_ID, PROJECT_ID), draftId, {
+    threadId: ThreadId.make("thread-queued-refused"),
+    title: "#42-Address-Feedback",
+  });
+  store.setPrompt(draftId, "Address the feedback on PR #42.");
+  requestComposerAutoSubmit(draftId);
+  using launch = holdRpc(
+    ORCHESTRATION_V2_WS_METHODS.launchThread,
+    Effect.fail(new LaunchRefused()),
+  );
+  const router = getRouter(createMemoryHistory({ initialEntries: [`/draft/${draftId}`] }));
+  await router.load();
+  await using _app = await render(<AppRoot router={router} />, {
+    // AppRoot brings its own router.
+    router: false,
+  });
+  await expect.element(page.getByText("render", { exact: true }).first()).toBeVisible();
+  await vi.waitFor(() => expect(launch.calls).toHaveLength(1));
+  launch.release();
+
+  await expect
+    .element(page.getByTestId("composer-editor"))
+    .toHaveTextContent("Address the feedback on PR #42.");
+  expect(useComposerDraftStore.getState().getDraftSession(draftId)?.title).toBe(
+    "#42-Address-Feedback",
+  );
+  // Nothing re-sends it: the user decides.
+  expect(launch.calls).toHaveLength(1);
 });
 
 it("a failed image-only first send of a new thread keeps the new draft", async () => {

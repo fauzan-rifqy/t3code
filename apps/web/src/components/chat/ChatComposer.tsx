@@ -251,6 +251,7 @@ import { observeResize } from "~/lib/observeResize";
 
 const isEnvironmentRequestInvalidError = Schema.is(EnvironmentRequestInvalidError);
 import { toastManager } from "../ui/toast";
+import { takeComposerAutoSubmit, useComposerAutoSubmitRequested } from "~/composerAutoSubmit";
 import { m as resolveMessage } from "../../i18n/messages";
 import { BuildingIcon, PlayIcon, ReplyIcon } from "lucide-react";
 import { useNavigate } from "@tanstack/react-router";
@@ -431,6 +432,8 @@ export interface ChatComposerProps {
   lockedProvider: ProviderDriverKind | null;
   providerStatuses: ServerProvider[];
   providerCatalogKnown: boolean;
+  /** The thread view can send now; a send queued for this draft waits for it. */
+  queuedSendReady?: boolean;
   activeProjectDefaultModelSelection: ModelSelection | null | undefined;
   activeThreadModelSelection: ModelSelection | null | undefined;
   reportedModelSelection?: ModelSelection | null;
@@ -565,6 +568,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     lockedProvider,
     providerStatuses,
     providerCatalogKnown,
+    queuedSendReady = false,
     activeProjectDefaultModelSelection,
     activeThreadModelSelection,
     reportedModelSelection,
@@ -2440,6 +2444,26 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     submitComposerRef.current = (mode, intent, options) =>
       submitComposerStable(undefined, mode, intent, options);
   }, [submitComposerStable]);
+  const autoSubmitDraftId = typeof composerDraftTarget === "string" ? composerDraftTarget : null;
+  const autoSubmitRequested = useComposerAutoSubmitRequested(autoSubmitDraftId);
+  const autoSubmitReady =
+    autoSubmitRequested &&
+    queuedSendReady &&
+    providerCatalogKnown &&
+    environmentUnavailable === null &&
+    prompt.trim().length > 0;
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- sends a task another view queued for this draft once its composer can resolve the send
+  useEffect(() => {
+    if (!autoSubmitReady || autoSubmitDraftId === null) return;
+    if (!takeComposerAutoSubmit(autoSubmitDraftId)) return;
+    if (submitComposerStable() === true) return;
+    toastManager.add({
+      type: "info",
+      title: gt("Not sent automatically"),
+      description:
+        sendDisabledReason ?? gt("The task is in the composer. Send it when you're ready."),
+    });
+  }, [autoSubmitReady, autoSubmitDraftId, submitComposerStable, sendDisabledReason, gt]);
   useDictationSubmissionShortcut({
     enabled: voiceInputActive && !speechInput.preparing,
     formRef: composerFormRef,

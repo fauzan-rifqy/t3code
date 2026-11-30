@@ -140,12 +140,12 @@ The Address feedback task SHALL ask the agent to read the pull request's latest 
 
 ### Requirement: Fallback when a task cannot start
 
-When the checkout fails, nothing SHALL be created and the user SHALL see why. When the checkout is not on the pull request's head, or sending the first message fails, the task SHALL NOT be sent: the new thread SHALL open as a draft on the checkout, with its fixed title and the task in its composer, and the user SHALL be told why.
+When the checkout fails, no thread SHALL be created, nothing SHALL be sent, and the user SHALL see why. When the checkout is not on the pull request's head, or sending the first message fails, the task SHALL NOT be sent: the new thread SHALL open as a draft on the checkout, with its fixed title and the task in its composer, and the user SHALL be told why.
 
 #### Scenario: Checkout fails
 
 - **WHEN** the pull request cannot be checked out
-- **THEN** an error explains the failure and no thread or draft is created
+- **THEN** an error explains the failure, no thread is created, and nothing is sent
 
 #### Scenario: Checkout behind the pull request head
 

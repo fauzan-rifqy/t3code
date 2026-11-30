@@ -307,6 +307,21 @@ const CHECKS_STATE_PRESENTATION = {
   { label: string; Icon: typeof CircleCheckIcon; toneClassName: string }
 >;
 
+/** A row's checks at a glance, for rows that are themselves the control. */
+export function PullRequestChecksStateGlyph({ state }: { state: PullRequestChecksState }) {
+  const resolve = useMessages();
+  const presentation = pullRequestChecksStatePresentation(state, resolve);
+  return (
+    <Tooltip>
+      <TooltipTrigger render={<span className="inline-flex shrink-0" />}>
+        <presentation.Icon aria-hidden className={cn("size-3.5", presentation.toneClassName)} />
+        <span className="sr-only">{presentation.label}</span>
+      </TooltipTrigger>
+      <TooltipPopup>{presentation.label}</TooltipPopup>
+    </Tooltip>
+  );
+}
+
 export function pullRequestChecksStatePresentation(
   state: PullRequestChecksState,
   resolve: MessageResolver = m,

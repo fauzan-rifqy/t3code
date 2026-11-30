@@ -420,6 +420,7 @@ const PersistedDraftThreadState = Schema.Struct({
   checkoutPullRequest: Schema.optionalKey(
     Schema.Struct({ url: Schema.String, branch: Schema.String }),
   ),
+  title: Schema.optionalKey(Schema.String),
   worktreeRepositories: Schema.optionalKey(Schema.Array(Schema.String)),
   promotedTo: Schema.optionalKey(
     Schema.NullOr(
@@ -519,6 +520,8 @@ export interface DraftSessionState {
   startFromOrigin: boolean;
   /** Linked to the thread when the draft is sent on this branch. */
   checkoutPullRequest?: DraftCheckoutPullRequest;
+  /** Chosen before the first send; the thread keeps it instead of a generated title. */
+  title?: string;
   /**
    * Tracked repositories a new worktree thread gets a worktree for, by tracked path. Absent
    * until the user chooses, which leaves the choice to the server's default.
@@ -597,6 +600,7 @@ interface ComposerDraftStoreState {
       environmentSelection?: "auto" | "manual";
       loadBalancedEnvironmentId?: EnvironmentId | null;
       checkoutPullRequest?: DraftCheckoutPullRequest | null;
+      title?: string | null;
     },
   ) => void;
   setProjectDraftThreadId: (
@@ -614,6 +618,7 @@ interface ComposerDraftStoreState {
       environmentSelection?: "auto" | "manual";
       loadBalancedEnvironmentId?: EnvironmentId | null;
       checkoutPullRequest?: DraftCheckoutPullRequest | null;
+      title?: string | null;
     },
   ) => void;
   setDraftThreadContext: (
@@ -630,6 +635,7 @@ interface ComposerDraftStoreState {
       environmentSelection?: "auto" | "manual";
       loadBalancedEnvironmentId?: EnvironmentId | null;
       checkoutPullRequest?: DraftCheckoutPullRequest | null;
+      title?: string | null;
       worktreeRepositories?: ReadonlyArray<string> | null;
     },
   ) => void;
@@ -1734,6 +1740,7 @@ function createDraftThreadState(
     environmentSelection?: "auto" | "manual";
     loadBalancedEnvironmentId?: EnvironmentId | null;
     checkoutPullRequest?: DraftCheckoutPullRequest | null;
+    title?: string | null;
   },
 ): DraftThreadState {
   const projectChanged =
@@ -1763,6 +1770,7 @@ function createDraftThreadState(
     options?.checkoutPullRequest,
     projectChanged,
   );
+  const title = resolveDraftTitle(existingThread, options?.title, projectChanged);
   return {
     threadId,
     environmentId: projectRef.environmentId,
@@ -1788,6 +1796,7 @@ function createDraftThreadState(
       options?.envMode ?? (nextWorktreePath ? "worktree" : (existingThread?.envMode ?? "local")),
     startFromOrigin: nextStartFromOrigin,
     ...(checkoutPullRequest ? { checkoutPullRequest } : {}),
+    ...(title ? { title } : {}),
     ...(!projectChanged && existingThread?.worktreeRepositories !== undefined
       ? { worktreeRepositories: existingThread.worktreeRepositories }
       : {}),
@@ -1812,6 +1821,16 @@ function resolveCheckoutPullRequest(
 ): DraftCheckoutPullRequest | undefined {
   if (explicit !== undefined) return explicit ?? undefined;
   return projectChanged ? undefined : existing?.checkoutPullRequest;
+}
+
+/** An explicit value wins; otherwise a chosen title stays with its project, like a checkout. */
+function resolveDraftTitle(
+  existing: DraftThreadState | undefined,
+  explicit: string | null | undefined,
+  projectChanged: boolean,
+): string | undefined {
+  if (explicit !== undefined) return explicit?.trim() || undefined;
+  return projectChanged ? undefined : existing?.title;
 }
 
 function checkoutPullRequestsEqual(
@@ -1852,6 +1871,7 @@ function draftThreadsEqual(left: DraftThreadState | undefined, right: DraftThrea
     left.envMode === right.envMode &&
     left.startFromOrigin === right.startFromOrigin &&
     checkoutPullRequestsEqual(left.checkoutPullRequest, right.checkoutPullRequest) &&
+    left.title === right.title &&
     worktreeRepositoriesEqual(left.worktreeRepositories, right.worktreeRepositories) &&
     scopedThreadRefsEqual(left.promotedTo, right.promotedTo)
   );
@@ -2026,6 +2046,9 @@ function normalizePersistedDraftThreads(
             ? { loadBalancedEnvironmentId: null }
             : {}),
         ...(checkoutPullRequest ? { checkoutPullRequest } : {}),
+        ...(typeof candidateDraftThread.title === "string" && candidateDraftThread.title.trim()
+          ? { title: candidateDraftThread.title.trim() }
+          : {}),
         ...(Array.isArray(candidateDraftThread.worktreeRepositories)
           ? {
               worktreeRepositories: candidateDraftThread.worktreeRepositories.filter(
@@ -2816,6 +2839,7 @@ function toHydratedDraftThreadState(
     ...(persistedDraftThread.checkoutPullRequest
       ? { checkoutPullRequest: persistedDraftThread.checkoutPullRequest }
       : {}),
+    ...(persistedDraftThread.title?.trim() ? { title: persistedDraftThread.title.trim() } : {}),
     ...(persistedDraftThread.worktreeRepositories
       ? { worktreeRepositories: persistedDraftThread.worktreeRepositories }
       : {}),
@@ -3083,6 +3107,7 @@ const composerDraftStore = create<ComposerDraftStoreState>()(
               options.checkoutPullRequest,
               projectChanged,
             );
+            const title = resolveDraftTitle(existing, options.title, projectChanged);
             const worktreeRepositories =
               options.worktreeRepositories === undefined
                 ? projectChanged
@@ -3113,6 +3138,7 @@ const composerDraftStore = create<ComposerDraftStoreState>()(
                 options.envMode ?? (nextWorktreePath ? "worktree" : (existing.envMode ?? "local")),
               startFromOrigin: nextStartFromOrigin,
               ...(checkoutPullRequest ? { checkoutPullRequest } : {}),
+              ...(title ? { title } : {}),
               ...(worktreeRepositories ? { worktreeRepositories } : {}),
               promotedTo: existing.promotedTo ?? null,
             };
@@ -3133,6 +3159,7 @@ const composerDraftStore = create<ComposerDraftStoreState>()(
                 nextDraftThread.checkoutPullRequest,
                 existing.checkoutPullRequest,
               ) &&
+              nextDraftThread.title === existing.title &&
               worktreeRepositoriesEqual(
                 nextDraftThread.worktreeRepositories,
                 existing.worktreeRepositories,

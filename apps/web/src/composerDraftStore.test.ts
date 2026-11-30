@@ -2969,3 +2969,94 @@ describe("composerDraftStore checkout pull request", () => {
     }
   });
 });
+
+describe("composerDraftStore chosen title", () => {
+  const projectId = ProjectId.make("project-title");
+  const projectRef = scopeProjectRef(TEST_ENVIRONMENT_ID, projectId);
+  const otherProjectRef = scopeProjectRef(TEST_ENVIRONMENT_ID, ProjectId.make("project-other"));
+  const threadId = ThreadId.make("thread-title");
+  const draftId = DraftId.make("draft-title");
+
+  beforeEach(() => {
+    resetComposerDraftStore();
+  });
+
+  const store = () => useComposerDraftStore.getState();
+  const title = () => store().getDraftSession(draftId)?.title;
+
+  it("is set, kept through other changes, and cleared", () => {
+    store().setProjectDraftThreadId(projectRef, draftId, { threadId });
+    expect(title()).toBeUndefined();
+
+    store().setDraftThreadContext(draftId, { title: "#42-Review" });
+    expect(title()).toBe("#42-Review");
+    store().setDraftThreadContext(draftId, { branch: "feature/pr-42", envMode: "worktree" });
+    expect(title()).toBe("#42-Review");
+    // Reopening the project's draft keeps it, as it keeps a checkout's pull request.
+    store().setProjectDraftThreadId(projectRef, draftId, { threadId });
+    expect(title()).toBe("#42-Review");
+
+    store().setDraftThreadContext(draftId, { title: "   " });
+    expect(title()).toBeUndefined();
+    store().setDraftThreadContext(draftId, { title: "#42-Review" });
+    store().setDraftThreadContext(draftId, { title: null });
+    expect(title()).toBeUndefined();
+  });
+
+  it("is dropped when the draft moves to another project", () => {
+    store().setProjectDraftThreadId(projectRef, draftId, { threadId, title: "#42-Review" });
+    expect(title()).toBe("#42-Review");
+    store().setDraftThreadContext(draftId, { projectRef: otherProjectRef });
+    expect(title()).toBeUndefined();
+  });
+
+  it("persists and still restores drafts saved without one", async () => {
+    vi.useFakeTimers();
+    try {
+      await useComposerDraftStore.persist.clearStorage();
+      const legacyDraftId = DraftId.make("draft-before-titles");
+      const storage = useComposerDraftStore.persist.getOptions().storage;
+      expect(storage).toBeDefined();
+      const persistedDraftThread = (id: ThreadId) => ({
+        threadId: id,
+        environmentId: TEST_ENVIRONMENT_ID,
+        projectId,
+        logicalProjectKey: scopedProjectKey(projectRef),
+        createdAt: "2026-08-01T00:00:00.000Z",
+        runtimeMode: "full-access",
+        interactionMode: "default",
+        branch: null,
+        worktreePath: null,
+        envMode: "local",
+        startFromOrigin: false,
+        promotedTo: null,
+      });
+      storage?.setItem(COMPOSER_DRAFT_STORAGE_KEY, {
+        version: 9,
+        state: {
+          draftsByThreadKey: {},
+          draftThreadsByThreadKey: {
+            [draftId]: { ...persistedDraftThread(threadId), title: "#42-Address-Feedback" },
+            [legacyDraftId]: persistedDraftThread(ThreadId.make("thread-legacy-title")),
+          },
+          logicalProjectDraftThreadKeyByLogicalProjectKey: {
+            [scopedProjectKey(projectRef)]: draftId,
+          },
+        },
+      } as never);
+      await vi.advanceTimersByTimeAsync(300);
+
+      await useComposerDraftStore.persist.rehydrate();
+
+      expect(title()).toBe("#42-Address-Feedback");
+      expect(store().getDraftSession(legacyDraftId)).not.toHaveProperty("title");
+      expect(
+        partializeComposerDraftStoreState(store()).draftThreadsByThreadKey[draftId],
+      ).toMatchObject({ title: "#42-Address-Feedback" });
+    } finally {
+      await useComposerDraftStore.persist.clearStorage();
+      vi.useRealTimers();
+      resetComposerDraftStore();
+    }
+  });
+});

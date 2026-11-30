@@ -1464,14 +1464,21 @@ export function useComposerSend(input: ComposerSendInput) {
       composerRef.current?.resetCursorState();
     }
 
-    const title = deriveThreadTitleSeed(
-      {
-        text: messageTextForSend,
-        attachments: composerAttachmentsSnapshot,
-        fallbackLabels: sendTitleFallbackLabels(sendSnapshot),
-      },
-      m,
-    );
+    // A title chosen on the draft names the thread as-is; leaving out the seed turns off generation.
+    const chosenTitle =
+      isLocalDraftThread && draftId !== null
+        ? useComposerDraftStore.getState().getDraftSession(draftId)?.title
+        : undefined;
+    const title =
+      chosenTitle ??
+      deriveThreadTitleSeed(
+        {
+          text: messageTextForSend,
+          attachments: composerAttachmentsSnapshot,
+          fallbackLabels: sendTitleFallbackLabels(sendSnapshot),
+        },
+        m,
+      );
     const threadCreateModelSelection = createModelSelection(
       ctxSelectedModelSelection.instanceId,
       ctxSelectedModel || activeProjectDefaultModelSelection?.model || DEFAULT_MODEL,
@@ -1590,7 +1597,7 @@ export function useComposerSend(input: ComposerSendInput) {
             }),
           },
           modelSelection: ctxSelectedModelSelection,
-          titleSeed: title,
+          ...(chosenTitle === undefined ? { titleSeed: title } : {}),
           runtimeMode,
           interactionMode: DEFAULT_INTERACTION_MODE,
           dispatchMode: turnDispatchMode,

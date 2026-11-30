@@ -1,13 +1,14 @@
 import * as NodeHttpServer from "@effect/platform-node/NodeHttpServer";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { assert, it } from "@effect/vitest";
+import { assert, describe, it } from "@effect/vitest";
 import * as Clock from "effect/Clock";
 import * as ConfigProvider from "effect/ConfigProvider";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as Fiber from "effect/Fiber";
 import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as Scope from "effect/Scope";
 import * as TestClock from "effect/testing/TestClock";
@@ -114,25 +115,25 @@ const recordTwentyEvents = Effect.gen(function* () {
   }
 });
 
+const TEST_DESTINATION = {
+  T3CODE_POSTHOG_KEY: "phc_test_key",
+  T3CODE_POSTHOG_HOST: "http://localhost",
+};
+
 const analyticsLayerWith = (
   client: HttpClient.HttpClient,
   policy?: ManagedPolicyDocument,
   telemetryEnv: { readonly T3CODE_TELEMETRY_ENABLED?: boolean } = {
     T3CODE_TELEMETRY_ENABLED: true,
   },
+  destination: Readonly<Record<string, string>> = TEST_DESTINATION,
 ) =>
   AnalyticsService.layer.pipe(
     Layer.provideMerge(
       ServerConfig.ServerConfig.layerTest(process.cwd(), { prefix: "t3-telemetry-retry-" }),
     ),
     Layer.provide(
-      ConfigProvider.layer(
-        ConfigProvider.fromUnknown({
-          ...telemetryEnv,
-          T3CODE_POSTHOG_KEY: "phc_test_key",
-          T3CODE_POSTHOG_HOST: "http://localhost",
-        }),
-      ),
+      ConfigProvider.layer(ConfigProvider.fromUnknown({ ...telemetryEnv, ...destination })),
     ),
     Layer.provide(
       Layer.mergeAll(
@@ -159,6 +160,7 @@ const sendFor = (
   > = recordTwentyEvents,
   policy?: ManagedPolicyDocument,
   telemetryEnv?: Parameters<typeof analyticsLayerWith>[2],
+  destination?: Parameters<typeof analyticsLayerWith>[3],
 ) =>
   Effect.gen(function* () {
     const batches: Array<ReadonlyArray<SentEvent>> = [];
@@ -173,7 +175,7 @@ const sendFor = (
         return yield* respond(request);
       }),
     );
-    const runtimeLayer = analyticsLayerWith(client, policy, telemetryEnv);
+    const runtimeLayer = analyticsLayerWith(client, policy, telemetryEnv, destination);
 
     yield* Effect.gen(function* () {
       yield* record;
@@ -184,7 +186,67 @@ const sendFor = (
     return batches;
   });
 
+const recordAndFlushRefused = Effect.gen(function* () {
+  const analytics = yield* AnalyticsService.AnalyticsService;
+  assert.isFalse(yield* analytics.record("test.unconfigured"));
+  yield* analytics.flush;
+});
+
+describe("resolveTelemetryDestination", () => {
+  const resolve = (key?: string, host?: string) =>
+    AnalyticsService.resolveTelemetryDestination(
+      Option.fromNullishOr(key),
+      Option.fromNullishOr(host),
+    );
+
+  it("has no destination unless both a key and a secure host are set", () => {
+    assert.isTrue(Option.isNone(resolve()));
+    assert.isTrue(Option.isNone(resolve(undefined, "https://telemetry.example.com")));
+    assert.isTrue(Option.isNone(resolve("phc_key", undefined)));
+    assert.isTrue(Option.isNone(resolve(" ", "https://telemetry.example.com")));
+    assert.isTrue(Option.isNone(resolve("phc_key", "http://telemetry.example.com")));
+    assert.isTrue(Option.isNone(resolve("phc_key", "telemetry.example.com")));
+  });
+
+  it("sends to the configured host, over plain http only on this machine", () => {
+    assert.deepEqual(
+      resolve("phc_key", "https://telemetry.example.com/"),
+      Option.some({
+        key: "phc_key",
+        host: "https://telemetry.example.com",
+      }),
+    );
+    assert.isTrue(Option.isSome(resolve("phc_key", "http://localhost:8080")));
+    assert.isTrue(Option.isSome(resolve("phc_key", "http://127.0.0.1")));
+  });
+});
+
 it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("AnalyticsService test", (it) => {
+  it.effect("sends nothing and makes no request without a configured destination", () =>
+    Effect.gen(function* () {
+      for (const destination of [
+        {},
+        { T3CODE_POSTHOG_HOST: "https://telemetry.example.com" },
+        { T3CODE_POSTHOG_KEY: "phc_test_key", T3CODE_POSTHOG_HOST: "http://telemetry.example.com" },
+      ]) {
+        const requests: Array<string> = [];
+        const batches = yield* sendFor(
+          0,
+          (request) => {
+            requests.push(request.url);
+            return respondWithStatus(204)(request);
+          },
+          recordAndFlushRefused,
+          undefined,
+          undefined,
+          destination,
+        );
+        assert.deepEqual(batches, []);
+        assert.deepEqual(requests, []);
+      }
+    }),
+  );
+
   it.effect("waits for desktop shell consent and honors a late telemetry opt-out", () =>
     Effect.gen(function* () {
       const env: NodeJS.ProcessEnv = { T3CODE_DESKTOP_SHELL_DISCOVERY_PENDING: "1" };

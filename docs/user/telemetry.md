@@ -1,10 +1,13 @@
 # Product usage data
 
-The T3 Code server sends product usage events to T3 Code's own endpoint at `ingest.t3.codes`,
-associated with a hashed random identifier for the installation. To count how many installations one person
-uses, the server also sends a hashed identifier for your T3 Connect account when you are signed in
-to one, and a random identifier for each device that connects. The endpoint keeps a copy of each
-event and forwards events to PostHog. Events include the provider, model, reasoning effort,
+Ofiniti Code sends no product usage events unless the server is started with a destination: both
+`T3CODE_POSTHOG_KEY` (a PostHog project key) and `T3CODE_POSTHOG_HOST` (an `https://` address) set
+in its environment. With neither, or with only one of them, nothing is sent and no request is made.
+
+When a destination is set, the server sends product usage events to that host, associated with a
+hashed random identifier for the installation. To count how many installations one person uses, it
+also sends a hashed identifier for your Ofiniti Connect account when you are signed in to one, and a
+random identifier for each device that connects. Events include the provider, model, reasoning effort,
 permission mode, turn and request results, duration, release channel, and token counts when
 available. Child-agent token counts are reported separately from the main agent's. Models from a
 provider's catalog are reported by name, even when a custom endpoint serves them. Any other
@@ -16,20 +19,20 @@ which is off unless you turn it on.
 
 ## Agent feedback
 
-Agent feedback lets agents tell the T3 team about T3 Code: a T3 tool or `t3` command that did not
-do what they expected, a confusing instruction, or a missing capability. Choose a mode in
+Agent feedback lets agents report problems with Ofiniti Code to the destination set for product usage
+data, so it sends nothing without one: a T3 tool or `t3` command that did not do what they expected, a confusing instruction, or a missing capability. Choose a mode in
 **Agent feedback** in **Settings > Labs**:
 
 - **Off**, the default: agents do not see the feedback tools, and `t3 feedback` stops with a
   message pointing to Labs.
-- **When I ask**: agents send a report only when you ask them to, about anything in T3 Code.
-- **Automatic**: agents also report T3 Code problems they hit on their own, such as a T3 tool that
+- **When I ask**: agents send a report only when you ask them to, about anything in Ofiniti Code.
+- **Automatic**: agents also report Ofiniti Code problems they hit on their own, such as a T3 tool that
   failed and made them find another way. These go out without asking you, so they carry only the
   kind of problem and the tool or command it concerns, with no agent-written text, outline, or
   conversation. `t3 feedback --kind bug --subject "t3 thread send" --expected "…" --actual "…"`
   sends one the same way, so it works only in this mode.
 
-When you ask your agent for a report, in either mode, T3 Code shows it in the thread as a card
+When you ask your agent for a report, in either mode, Ofiniti Code shows it in the thread as a card
 with exactly what would leave your machine, and sends it only if you press **Send**. The agent
 carries on without waiting and never learns your answer. The card stays open until you answer it,
 even after the turn ends or the server restarts; **Don't send** sends nothing, and the agent is
@@ -50,7 +53,7 @@ and you can decline the old one. Tool inputs and outputs, files, and attachments
 show you at most 3 report cards and send 3 reports on its own per turn, and `t3 feedback` can
 send at most 10 an hour.
 
-Before anything is saved, T3 Code removes file paths (when text mentions one, the rest of that line
+Before anything is saved, Ofiniti Code removes file paths (when text mentions one, the rest of that line
 goes with it), your user name, machine name, project title, branch, and git remote, and anything
 that looks like a key, token, email address, or URL with a password. It cannot recognise your code
 or a name written in a sentence, so only include the conversation when it holds nothing you would
@@ -66,12 +69,13 @@ exactly what each one holds.
 
 ## Relay connection diagnostics
 
-T3 Code sends relay connection traces to Axiom to diagnose T3 Connect connectivity. These are
-separate from product events. Traces carry connection timings, request paths, environment and
+When Ofiniti Connect is set up, Ofiniti Code sends relay connection traces through the relay to diagnose
+its connectivity. Without Ofiniti Connect, which covers local network, Tailscale and SSH connections,
+no traces are sent. These are separate from product events. Traces carry connection timings, request paths, environment and
 thread identifiers, and error types. They omit machine addresses, query strings, log lines,
 error messages, and stack frames.
 
-To disable product events and relay tracing from the server, set
+When a destination is set, you can still disable product events and relay tracing from the server: set
 `T3CODE_TELEMETRY_ENABLED=false` or `DO_NOT_TRACK=1` in its environment before starting it.
 `DO_NOT_TRACK=1` wins over `T3CODE_TELEMETRY_ENABLED=true`. Relay tracing also stops
 when `T3CODE_OTEL_SDK_DISABLED` or `OTEL_SDK_DISABLED` turns OpenTelemetry export off.
@@ -88,29 +92,29 @@ the hosted web app or mobile clients.
 The desktop app reads `T3CODE_TELEMETRY_ENABLED` and `DO_NOT_TRACK` from your shell profile (for example `~/.zshrc`) on macOS and
 Linux, so export them there and restart the app. On Windows, set them as user environment variables.
 
-A browser opened from a T3 Code server sends relay traces only while connected and allowed by that
+A browser opened from an Ofiniti Code server sends relay traces only while connected and allowed by that
 server's policy. The hosted web app sends relay traces when configured and has no tracing toggle.
 
 ## Mobile app diagnostics
 
-When the iOS or Android app crashes or hits an error, it sends a report to T3 Code: the error
+When the iOS or Android app crashes or hits an error, it sends a report to Ofiniti Code: the error
 message, the stack trace, the app version, and the device model and OS version. Each launch also
 sends startup timings, and every report carries a random ID for the install. Reports go through
-the T3 Connect relay to Axiom. They do not include your threads, prompts, or connection details,
+the Ofiniti Connect relay, so none are sent until Ofiniti Connect is set up. They do not include your threads, prompts, or connection details,
 but an error message can quote a value the app was handling.
 
-To stop sending them, turn off **Send crash reports** in **Settings > About T3 Code > Diagnostics**.
+To stop sending them, turn off **Send crash reports** in **Settings > About Ofiniti Code > Diagnostics**.
 
 The mobile app also sends relay connection traces when its build has tracing configured. These
 carry an identifier for the current app session. To stop them, turn off **Send connection traces**
-in **Settings > About T3 Code > Diagnostics**, or on the T3 Connect setup sheet shown after you
+in **Settings > About Ofiniti Code > Diagnostics**, or on the Ofiniti Connect setup sheet shown after you
 sign in. This is separate from crash reports. Server environment variables and managed policy do
 not disable mobile tracing.
 
 ## Agent activity for mobile notifications
 
 When **Publish agent activity** is enabled on a host, it sends project and thread titles, model
-names, activity status, and environment and thread identifiers to the T3 Connect relay for
+names, activity status, and environment and thread identifiers to the Ofiniti Connect relay for
 [mobile notifications and live activities](./mobile-notifications.md). This is separate from
 product events and relay diagnostics. The telemetry opt-out does not disable it.
 

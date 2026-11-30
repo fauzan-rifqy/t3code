@@ -2770,6 +2770,7 @@
   "b02ae45a6109c93b": "Up to date",
   "f7152c2250d4c336": "Install update {version} and restart Ofiniti Code?\n\nAny running tasks will be interrupted. Make sure you're ready before continuing.",
   "717b2bdcfc0e93a4": "Install update and restart Ofiniti Code?\n\nAny running tasks will be interrupted. Make sure you're ready before continuing.",
+  "6c7092946ef68abe": "This build is updated by installing a new version.",
   "9ed4d8a1531b9631": "Automatic updates are not available in this build.",
   "c8c23435e780a60c": "Updates unavailable",
   "1af5f9767371ffd7": "Check for updates",
@@ -5091,9 +5092,8 @@
     " from this device?"
   ],
   "e4881cc289fa945c": "This forgets its pairing, credentials, and cached threads here.",
-  "d86c378a12727b1c": [
-    "It stays on your Ofiniti Connect account and keeps its host space. Deregister it in",
-    " ",
+  "bb36ed472a31122d": [
+    "It stays on your Ofiniti Connect account and keeps its host space. Deregister it in ",
     {
       "i": 1,
       "k": "_gt_value_1",

@@ -2770,6 +2770,7 @@
   "b02ae45a6109c93b": "À jour",
   "f7152c2250d4c336": "Installer la mise à jour {version} et redémarrer Ofiniti Code ?\n\nToutes les tâches en cours seront interrompues. Assurez-vous d’être prêt avant de continuer.",
   "717b2bdcfc0e93a4": "Installer la mise à jour et redémarrer Ofiniti Code ?\n\nToutes les tâches en cours seront interrompues. Assurez-vous d’être prêt avant de continuer.",
+  "6c7092946ef68abe": "Cette compilation se met à jour en installant une nouvelle version.",
   "9ed4d8a1531b9631": "Les mises à jour automatiques ne sont pas disponibles dans cette version.",
   "c8c23435e780a60c": "Mises à jour indisponibles",
   "1af5f9767371ffd7": "Rechercher des mises à jour",
@@ -5090,15 +5091,14 @@
     " de cet appareil ?"
   ],
   "e4881cc289fa945c": "Cela oublie ici son appairage, ses identifiants et ses fils en cache.",
-  "d86c378a12727b1c": [
-    "Il reste sur votre compte Ofiniti Connect et conserve son emplacement d’hôte. Désinscrivez-le dans",
-    " ",
+  "bb36ed472a31122d": [
+    "It stays on your Ofiniti Connect account and keeps its host space. Deregister it in ",
     {
       "i": 1,
       "k": "_gt_value_1",
       "v": "v"
     },
-    " pour le libérer."
+    " to free it."
   ],
   "8f1aca7c490a02f7": [
     "Cela ne modifie pas votre compte Ofiniti Connect. Pour l’y désinscrire, utilisez",

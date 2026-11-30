@@ -262,11 +262,14 @@ export function canCheckForUpdate(state: DesktopUpdateState | null): boolean {
 
 /** `managedDenial` is this machine's policy refusing updates (`managedUpdatesDenial`); it wins. */
 export function getDesktopUpdateDisabledReason(
-  state: Pick<DesktopUpdateState, "enabled" | "status" | "message"> | null,
+  state: Pick<DesktopUpdateState, "enabled" | "status" | "message" | "manualInstall"> | null,
   managedDenial?: string,
   resolve: MessageResolver = m,
 ): string | null {
   if (managedDenial !== undefined) return managedDenial;
+  if (state?.manualInstall) {
+    return resolve(msg("This build is updated by installing a new version."));
+  }
   if (!state || (state.enabled && state.status !== "disabled")) return null;
   return (
     state.message?.trim() || resolve(msg("Automatic updates are not available in this build."))
@@ -274,7 +277,7 @@ export function getDesktopUpdateDisabledReason(
 }
 
 export function getDesktopUpdateIdleTooltip(
-  state: Pick<DesktopUpdateState, "enabled" | "status" | "message"> | null,
+  state: Pick<DesktopUpdateState, "enabled" | "status" | "message" | "manualInstall"> | null,
   managedDenial?: string,
   resolve: MessageResolver = m,
 ) {

@@ -55,11 +55,13 @@ Replace the scattered literals with one `OFINITI_DESKTOP_IDENTITY` object in `bu
 
 `DesktopEnvironment.ts` (AppUserModelID `com.ofiniti.code` and `.dev`), `DesktopEarlyElectronStartup.ts` (desktop entry `com.ofiniti.Code.desktop` and `com.ofiniti.Code.Development.desktop`) and `ElectronProtocol.ts` (schemes) take the new values. These must equal the build script's values, or Linux launchers stop grouping windows and Windows notifications lose their app, so a test asserts the two agree. Rename the metainfo resource to `com.ofiniti.code.metainfo.xml` with Ofiniti's name, summary and URLs. `ensure-electron-runtime` names the dev bundle "Ofiniti Code (Dev).app".
 
+Open question found while applying: the desktop serves its own UI from `t3code://app`. Chromium keys that page's local storage and IndexedDB (drafts, client settings, theme, browser history) by origin, and the Codex ChatGPT sign-in returns through the browser to the page's own `t3code://app/settings/...` URL. Renaming the scheme therefore either resets that client data (page origin moves) or breaks the sign-in return (only the OS registration moves) unless the return path is rewired. The scheme stays `t3code` until the developer chooses; the other runtime ids move now.
+
 _Alternative:_ derive the runtime values from a shared module imported by both. Rejected: the build script is a standalone Node script and the runtime is bundled by tsdown. A cross-check test is smaller than a shared package for eight strings.
 
 ### Telemetry has no default destination
 
-Remove the defaults for `T3CODE_POSTHOG_KEY` and `T3CODE_POSTHOG_HOST` in `AnalyticsService.ts`. `telemetryEnabled` additionally requires both to be set, non-empty, and the host to be an `https:` URL. Opt-outs are unchanged. With nothing configured, `record` returns false and no request is made. The variable names stay `T3CODE_*` until change 3 renames every variable at once.
+Remove the defaults for `T3CODE_POSTHOG_KEY` and `T3CODE_POSTHOG_HOST` in `AnalyticsService.ts`. `telemetryEnabled` additionally requires both to be set, non-empty, and the host to be an `https:` URL, or plain `http:` on a loopback address (a local collector, and the tests' server), which never leaves the machine. Opt-outs are unchanged. With nothing configured, `record` returns false and no request is made. The variable names stay `T3CODE_*` until change 3 renames every variable at once.
 
 ### Update feed only on purpose
 

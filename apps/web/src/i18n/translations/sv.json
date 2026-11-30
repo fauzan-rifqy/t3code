@@ -2770,6 +2770,7 @@
   "b02ae45a6109c93b": "Uppdaterad",
   "f7152c2250d4c336": "Installera uppdateringen {version} och starta om Ofiniti Code?\n\nPågående uppgifter avbryts. Se till att du är redo innan du fortsätter.",
   "717b2bdcfc0e93a4": "Installera uppdateringen och starta om Ofiniti Code?\n\nPågående uppgifter avbryts. Se till att du är redo innan du fortsätter.",
+  "6c7092946ef68abe": "Det här bygget uppdateras genom att du installerar en ny version.",
   "9ed4d8a1531b9631": "Automatiska uppdateringar är inte tillgängliga i den här versionen.",
   "c8c23435e780a60c": "Uppdateringar är inte tillgängliga",
   "1af5f9767371ffd7": "Sök efter uppdateringar",
@@ -5090,15 +5091,14 @@
     " från den här enheten?"
   ],
   "e4881cc289fa945c": "Det här glömmer dess parkoppling, autentiseringsuppgifter och cachade trådar här.",
-  "d86c378a12727b1c": [
-    "Den finns kvar på ditt Ofiniti Connect-konto och behåller sin värdplats. Avregistrera den under",
-    " ",
+  "bb36ed472a31122d": [
+    "It stays on your Ofiniti Connect account and keeps its host space. Deregister it in ",
     {
       "i": 1,
       "k": "_gt_value_1",
       "v": "v"
     },
-    " för att frigöra den."
+    " to free it."
   ],
   "8f1aca7c490a02f7": [
     "Det här ändrar inte ditt Ofiniti Connect-konto. Använd",

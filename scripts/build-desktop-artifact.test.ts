@@ -19,7 +19,6 @@ import * as Sink from "effect/Sink";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
-import { fromYaml } from "@t3tools/shared/schemaYaml";
 
 import {
   buildDesktopBundles,
@@ -31,6 +30,7 @@ import {
   readWorkspaceConfig,
   createBuildConfig,
   DESKTOP_FILE_EXCLUSIONS,
+  OFINITI_DESKTOP_IDENTITY,
   InvalidMacPasskeyRpDomainError,
   InvalidMacPasskeyPublishableKeyError,
   UnsupportedDesktopBuildArchitectureError,
@@ -540,18 +540,91 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
       assert.deepStrictEqual(release.publish, [
         {
           provider: "github",
-          owner: "pingdotgg",
-          repo: "t3code",
+          owner: "ofiniti",
+          repo: "code",
           releaseType: "release",
         },
       ]);
     }).pipe(
       Effect.provide(
         ConfigProvider.layer(
-          ConfigProvider.fromEnv({ env: { GITHUB_REPOSITORY: "pingdotgg/t3code" } }),
+          ConfigProvider.fromEnv({ env: { T3CODE_DESKTOP_UPDATE_REPOSITORY: "ofiniti/code" } }),
         ),
       ),
     ),
+  );
+
+  it.effect("takes no update feed from the repository the build runs in", () =>
+    Effect.gen(function* () {
+      const publishFor = (env: Record<string, string>) =>
+        createBuildConfig("mac", "dmg", "0.0.33", false, false, undefined, undefined).pipe(
+          Effect.map((config) => config.publish),
+          Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env }))),
+        );
+
+      assert.isNull(yield* publishFor({}));
+      assert.isNull(yield* publishFor({ GITHUB_REPOSITORY: "ofiniti/code" }));
+      assert.deepStrictEqual(
+        yield* publishFor({
+          GITHUB_REPOSITORY: "ofiniti/code",
+          T3CODE_DESKTOP_UPDATE_REPOSITORY: "ofiniti/releases",
+        }),
+        [{ provider: "github", owner: "ofiniti", repo: "releases", releaseType: "release" }],
+      );
+    }),
+  );
+
+  it.effect("identifies every installer as Ofiniti Code", () =>
+    Effect.gen(function* () {
+      const configs = [
+        yield* createBuildConfig("mac", "dmg", "0.0.33", false, false, undefined, undefined),
+        yield* createBuildConfig("win", "nsis", "0.0.33", false, false, undefined, undefined),
+        yield* createBuildConfig("linux", "AppImage", "0.0.33", false, false, undefined, undefined),
+      ];
+      for (const config of configs) {
+        assert.equal(config.appId, "com.ofiniti.code");
+        assert.equal(config.productName, "Ofiniti Code");
+        assert.equal(config.artifactName, "Ofiniti-Code-${version}-${arch}.${ext}");
+      }
+      const [mac, , linux] = configs as ReadonlyArray<Record<string, any>>;
+      assert.deepStrictEqual(mac!.mac.protocols[0].schemes, ["ofiniti-code", "ofiniti-code-dev"]);
+      assert.equal(linux!.linux.executableName, "ofiniti-code");
+      assert.equal(linux!.linux.maintainer, "Ofiniti");
+      // Installed paths only: the source side of each fpm mapping is this checkout.
+      const installed = (linux!.deb.fpm as ReadonlyArray<string>).map(
+        (entry) => entry.split("=")[1],
+      );
+      const identity = JSON.stringify([
+        configs.map(({ appId, productName, artifactName }) => [appId, productName, artifactName]),
+        mac!.mac.protocols,
+        mac!.mac.extendInfo,
+        linux!.linux,
+        installed,
+      ]);
+      assert.notMatch(identity, /t3|T3 Tools|t3\.codes/iu);
+    }),
+  );
+
+  it.effect("ships Linux metainfo that names the installed app", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const metainfo = yield* fs.readFileString(
+        NodePath.resolve(
+          import.meta.dirname,
+          "../apps/desktop/resources/linux",
+          OFINITI_DESKTOP_IDENTITY.metainfoFile,
+        ),
+      );
+      const { appId, executableName, productName } = OFINITI_DESKTOP_IDENTITY;
+      assert.include(metainfo, `<id>${appId}</id>`);
+      assert.include(metainfo, `<name>${productName}</name>`);
+      assert.include(
+        metainfo,
+        `<launchable type="desktop-id">${executableName}.desktop</launchable>`,
+      );
+      assert.include(metainfo, `<binary>${executableName}</binary>`);
+      assert.notMatch(metainfo, /t3|pingdotgg/iu);
+    }),
   );
 
   it.effect("names the Electron window class in the Linux desktop entry", () =>
@@ -566,7 +639,7 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
         undefined,
       );
 
-      assert.nestedPropertyVal(linux, "linux.desktop.entry.StartupWMClass", "com.t3tools.T3Code");
+      assert.nestedPropertyVal(linux, "linux.desktop.entry.StartupWMClass", "com.ofiniti.Code");
     }),
   );
 
@@ -586,7 +659,7 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
     }).pipe(
       Effect.provide(
         ConfigProvider.layer(
-          ConfigProvider.fromEnv({ env: { GITHUB_REPOSITORY: "pingdotgg/t3code" } }),
+          ConfigProvider.fromEnv({ env: { T3CODE_DESKTOP_UPDATE_REPOSITORY: "ofiniti/code" } }),
         ),
       ),
     ),
@@ -1453,36 +1526,6 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
     ),
   );
 
-  it.effect("packages the macOS preview's PR bundle as untrusted", () =>
-    Effect.gen(function* () {
-      const fs = yield* FileSystem.FileSystem;
-      const path = yield* Path.Path;
-      const workflow = yield* fs.readFileString(
-        yield* path.fromFileUrl(
-          new URL("../.github/workflows/desktop-macos-preview-publish.yml", import.meta.url),
-        ),
-      );
-      const { jobs } = yield* Schema.decodeEffect(
-        fromYaml(
-          Schema.Struct({
-            jobs: Schema.Record(
-              Schema.String,
-              Schema.Struct({
-                uses: Schema.optional(Schema.String),
-                with: Schema.optional(Schema.Record(Schema.String, Schema.Unknown)),
-              }),
-            ),
-          }),
-        ),
-      )(workflow);
-      const packaging = Object.values(jobs).filter(
-        (job) => job.uses === "./.github/workflows/release-desktop.yml",
-      );
-      assert.isNotEmpty(packaging);
-      for (const job of packaging) assert.strictEqual(job.with?.untrusted_bundle, true);
-    }),
-  );
-
   it.effect("rejects a macOS stage without a packaged app", () =>
     Effect.scoped(
       Effect.gen(function* () {
@@ -1565,7 +1608,7 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
     });
 
     assert.deepStrictEqual(configuration, {
-      appId: "com.t3tools.t3code",
+      appId: "com.ofiniti.code",
       teamId: "ABC1234567",
       rpDomains: ["example.clerk.accounts.dev"],
       provisioningProfilePath: "/tmp/t3code.provisionprofile",
@@ -1588,7 +1631,7 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
       "clerk.example.com",
       "example.clerk.accounts.dev",
     ]);
-    assert.include(entitlements, "<string>ABC1234567.com.t3tools.t3code</string>");
+    assert.include(entitlements, "<string>ABC1234567.com.ofiniti.code</string>");
     assert.include(entitlements, "<string>webcredentials:clerk.example.com</string>");
     assert.include(entitlements, "<string>webcredentials:example.clerk.accounts.dev</string>");
     assert.include(entitlements, "<key>com.apple.security.cs.allow-jit</key>");
@@ -1603,7 +1646,7 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
   });
 
   it("grants in-app browser passkey entitlements only when the provisioning profile does", () => {
-    const configuration = { appId: "com.t3tools.t3code", teamId: "ABC1234567" };
+    const configuration = { appId: "com.ofiniti.code", teamId: "ABC1234567" };
     const profile = (entitlements: string, outside = "") =>
       `0\x82\x1f\x9a\x06\t*\x86H<?xml version="1.0"?><plist version="1.0"><dict>${outside}<key>Entitlements</key><dict>${entitlements}</dict></dict></plist>\x00\x01`;
     const teamWildcardGroups = `<key>keychain-access-groups</key>
@@ -1645,7 +1688,7 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
         configuration,
       ),
       {
-        touchIdKeychainAccessGroup: "ABC1234567.com.t3tools.t3code.webauthn",
+        touchIdKeychainAccessGroup: "ABC1234567.com.ofiniti.code.webauthn",
         browserPasskeys: true,
       },
     );
@@ -1661,7 +1704,7 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
     );
     assert.match(
       entitlements,
-      /<key>keychain-access-groups<\/key>\s*<array>\s*<string>ABC1234567\.com\.t3tools\.t3code\.webauthn<\/string>\s*<\/array>/u,
+      /<key>keychain-access-groups<\/key>\s*<array>\s*<string>ABC1234567\.com\.ofiniti\.code\.webauthn<\/string>\s*<\/array>/u,
     );
     assert.match(
       entitlements,

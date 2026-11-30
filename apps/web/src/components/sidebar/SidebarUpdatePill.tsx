@@ -411,6 +411,8 @@ function SidebarUpdateControl() {
   };
 
   if (!isElectron && !runsEverything && !isRunningEverything) return null;
+  // Without an update feed there is nothing to check here; Settings > About explains it.
+  if (state?.manualInstall && !runsEverything && !isRunningEverything) return null;
 
   const statusIcon = (
     <DesktopUpdateStatusIcon

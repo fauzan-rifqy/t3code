@@ -2770,6 +2770,7 @@
   "b02ae45a6109c93b": "Actualizado",
   "f7152c2250d4c336": "¿Instalar la actualización {version} y reiniciar Ofiniti Code?\n\nSe interrumpirán las tareas en curso. Asegúrate de estar listo antes de continuar.",
   "717b2bdcfc0e93a4": "¿Instalar la actualización y reiniciar Ofiniti Code?\n\nSe interrumpirán las tareas en curso. Asegúrate de estar listo antes de continuar.",
+  "6c7092946ef68abe": "Esta compilación se actualiza instalando una nueva versión.",
   "9ed4d8a1531b9631": "Las actualizaciones automáticas no están disponibles en esta compilación.",
   "c8c23435e780a60c": "Actualizaciones no disponibles",
   "1af5f9767371ffd7": "Buscar actualizaciones",
@@ -5089,15 +5090,14 @@
     " de este dispositivo?"
   ],
   "e4881cc289fa945c": "Esto olvida aquí su emparejamiento, sus credenciales y sus hilos en caché.",
-  "d86c378a12727b1c": [
-    "Sigue en tu cuenta de Ofiniti Connect y conserva su plaza de host. Dalo de baja en",
-    " ",
+  "bb36ed472a31122d": [
+    "It stays on your Ofiniti Connect account and keeps its host space. Deregister it in ",
     {
       "i": 1,
       "k": "_gt_value_1",
       "v": "v"
     },
-    " para liberarla."
+    " to free it."
   ],
   "8f1aca7c490a02f7": [
     "Esto no cambia tu cuenta de Ofiniti Connect. Para darlo de baja allí, usa",

@@ -116,6 +116,36 @@ describe("DesktopUpdates", () => {
     }),
   );
 
+  it.effect("leaves a packaged build without an update feed to manual installs", () => {
+    const harness = makeHarness({ env: { T3CODE_DESKTOP_MOCK_UPDATES: "false" } });
+
+    return Effect.scoped(
+      Effect.gen(function* () {
+        const updates = yield* DesktopUpdates.DesktopUpdates;
+        yield* updates.configure;
+        yield* updates.check("manual");
+
+        const state = yield* updates.getState;
+        assert.equal(state.status, "disabled");
+        assert.isTrue(state.manualInstall);
+        assert.equal(state.message, DesktopUpdates.MANUAL_INSTALL_MESSAGE);
+        assert.equal(harness.checkCount(), 0);
+      }),
+    ).pipe(Effect.provide(harness.layer));
+  });
+
+  it.effect("keeps a configured feed out of the manual-install state", () =>
+    Effect.scoped(
+      Effect.gen(function* () {
+        const updates = yield* DesktopUpdates.DesktopUpdates;
+        yield* updates.configure;
+        const state = yield* updates.getState;
+        assert.equal(state.status, "idle");
+        assert.isUndefined(state.manualInstall);
+      }),
+    ).pipe(Effect.provide(makeHarness().layer)),
+  );
+
   it.effect("keeps the disabled reason available after configuration and channel changes", () => {
     const harness = makeHarness({ env: { T3CODE_DISABLE_AUTO_UPDATE: "true" } });
     const reason = "Automatic updates are disabled by the T3CODE_DISABLE_AUTO_UPDATE setting.";

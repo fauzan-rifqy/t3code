@@ -2774,6 +2774,7 @@
   "b02ae45a6109c93b": "已是最新版本",
   "f7152c2250d4c336": "安装更新 {version} 并重启 Ofiniti Code？\n\n正在运行的任务会被中断。请确认已准备好再继续。",
   "717b2bdcfc0e93a4": "安装更新并重启 Ofiniti Code？\n\n正在运行的任务会被中断。请确认已准备好再继续。",
+  "6c7092946ef68abe": "此构建通过安装新版本进行更新。",
   "9ed4d8a1531b9631": "此版本不支持自动更新。",
   "c8c23435e780a60c": "更新不可用",
   "1af5f9767371ffd7": "检查更新",
@@ -5095,15 +5096,14 @@
     "？"
   ],
   "e4881cc289fa945c": "这会清除它在此设备上的配对、凭据和缓存的会话。",
-  "d86c378a12727b1c": [
-    "它仍保留在你的 Ofiniti Connect 账户中并占用主机名额。请在",
-    " ",
+  "bb36ed472a31122d": [
+    "It stays on your Ofiniti Connect account and keeps its host space. Deregister it in ",
     {
       "i": 1,
       "k": "_gt_value_1",
       "v": "v"
     },
-    " 中注销以释放名额。"
+    " to free it."
   ],
   "8f1aca7c490a02f7": [
     "这不会更改你的 Ofiniti Connect 账户。如需在那里注销，请使用",

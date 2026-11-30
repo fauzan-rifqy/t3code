@@ -6,7 +6,8 @@ import { PRODUCT_ATTRIBUTION as ATTRIBUTION } from "@t3tools/shared/productAttri
 import { describe, expect, it } from "vite-plus/test";
 
 // Upstream cherry-picks keep bringing these back.
-const OLD_PRODUCT_NAMES = /T3 (?:Code|Connect|Chat)/u;
+// German compounds hyphenate the name: "T3-Code-Server".
+const OLD_PRODUCT_NAMES = /T3[- ](?:Code|Connect|Chat)/u;
 // T3 Chat is T3's own product; Ofiniti Connect's tunnel plans can still link an account there.
 const T3_CHAT_ACCOUNT =
   /\b(?:link|linked|linking|unlink|unlinking|paid|your|upgrade on|upgrade to) T3 Chat\b|\bT3 Chat (?:account|link|linking|unlinking|sub|Pro|Premier)\b/giu;
@@ -67,6 +68,7 @@ describe("shipped translation catalogs", () => {
         about: ATTRIBUTION,
         upgrade: "Auf T3 Chat upgraden",
         tunnels: ["Verknüpfe ", { i: 1 }, " über T3 Connect."],
+        server: "Ein anderer T3-Code-Server läuft.",
       },
     };
 
@@ -75,6 +77,7 @@ describe("shipped translation catalogs", () => {
       "en:tunnels",
       "de:restart",
       "de:tunnels",
+      "de:server",
     ]);
   });
 });

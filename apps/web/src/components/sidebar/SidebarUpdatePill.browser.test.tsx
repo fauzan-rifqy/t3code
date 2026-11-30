@@ -125,6 +125,38 @@ describe("SidebarUpdatePill release notes", () => {
   });
 });
 
+describe("SidebarUpdatePill manual installs", () => {
+  it("offers no update check for a build without an update feed", async () => {
+    setup({
+      ...nightlyUpdate([]),
+      enabled: false,
+      status: "disabled",
+      availableVersion: null,
+      message: "This build is updated by installing a new version.",
+      manualInstall: true,
+    });
+    await using screen = await render(<SidebarUpdatePill />);
+
+    expect(screen.container.querySelector("button")).toBeNull();
+  });
+
+  it("still updates providers and servers", async () => {
+    setup(
+      {
+        ...nightlyUpdate([]),
+        enabled: false,
+        status: "disabled",
+        availableVersion: null,
+        manualInstall: true,
+      },
+      { hasUpdates: true },
+    );
+    await using screen = await render(<SidebarUpdatePill />);
+
+    await expect.element(screen.getByRole("button").first()).toBeVisible();
+  });
+});
+
 describe("SidebarUpdatePill update everything", () => {
   it("does not refocus the update button after a pointer cancel", async () => {
     setup(null, { hasUpdates: true });

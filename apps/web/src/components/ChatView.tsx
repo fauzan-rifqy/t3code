@@ -3795,43 +3795,48 @@ export default function ChatView(props: ChatViewProps) {
               data-chat-composer-overlay="true"
               className={
                 isDraftHeroState
-                  ? "pointer-events-none absolute inset-0 z-20 flex items-center [@media(max-height:34rem)]:items-end"
+                  ? // Safe centering keeps a hero taller than the pane from clipping above the top.
+                    "pointer-events-none absolute inset-0 z-20 flex items-center-safe [@media(max-height:34rem)]:items-end"
                   : "pointer-events-none absolute inset-x-0 bottom-0 z-20 pt-1.5 sm:pt-2"
               }
             >
-              <div ref={draftHeroTransitionGroupRef} className="chat-composer-lane w-full">
+              <div
+                ref={draftHeroTransitionGroupRef}
+                className="group/composer-lane chat-composer-lane w-full"
+              >
+                {isDraftHeroState ? (
+                  // In flow, so the hero and composer center as one group and the hero never clips.
+                  <div className="pointer-events-auto relative z-10 mx-auto w-full max-w-(--chat-content-max-width)">
+                    <div
+                      className="pb-4 group-has-data-[composer-shoulder-tab]/composer-lane:pb-0"
+                      style={
+                        forceExpandedMobileComposer
+                          ? { viewTransitionName: MOBILE_DRAFT_HEADLINE_VIEW_TRANSITION_NAME }
+                          : undefined
+                      }
+                    >
+                      <DraftHeroHeadline
+                        draftId={draftId}
+                        activeProjectRef={activeProjectRef}
+                        activeProjectTitle={activeProject?.title ?? null}
+                      />
+                      {activeProject !== null && !activeProjectIsScratch ? (
+                        <ProjectOverview
+                          environmentId={activeProject.environmentId}
+                          projectId={activeProject.id}
+                          workspaceRoot={activeProject.workspaceRoot}
+                          draftId={draftId}
+                          threadRef={activeThreadRef}
+                          className="mt-6 [@media(max-height:34rem)]:hidden"
+                        />
+                      ) : null}
+                    </div>
+                  </div>
+                ) : null}
                 <div
                   data-chat-composer-stack="true"
                   className="group/composer-stack pointer-events-auto relative z-10 mx-auto w-full max-w-(--chat-content-max-width)"
                 >
-                  {isDraftHeroState ? (
-                    <div className="absolute inset-x-0 bottom-full">
-                      <div
-                        className="pb-4 group-has-data-[composer-shoulder-tab]/composer-stack:pb-0"
-                        style={
-                          forceExpandedMobileComposer
-                            ? { viewTransitionName: MOBILE_DRAFT_HEADLINE_VIEW_TRANSITION_NAME }
-                            : undefined
-                        }
-                      >
-                        <DraftHeroHeadline
-                          draftId={draftId}
-                          activeProjectRef={activeProjectRef}
-                          activeProjectTitle={activeProject?.title ?? null}
-                        />
-                        {activeProject !== null && !activeProjectIsScratch ? (
-                          <ProjectOverview
-                            environmentId={activeProject.environmentId}
-                            projectId={activeProject.id}
-                            workspaceRoot={activeProject.workspaceRoot}
-                            draftId={draftId}
-                            threadRef={activeThreadRef}
-                            className="mt-6 [@media(max-height:34rem)]:hidden"
-                          />
-                        ) : null}
-                      </div>
-                    </div>
-                  ) : null}
                   <div
                     ref={draftHeroComposerAnchorRef}
                     className="relative z-10"

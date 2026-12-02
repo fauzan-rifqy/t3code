@@ -17,6 +17,7 @@ import type {
 import {
   ArrowUpRightIcon,
   BookOpenIcon,
+  CheckIcon,
   CopyIcon,
   HammerIcon,
   LinkIcon,
@@ -103,6 +104,8 @@ export function PullRequestActionsMenu({
   environmentConnected,
   canWriteSourceControl,
   onMaintainerEditsSaved,
+  headSha,
+  onReviewSubmitted,
   confirmDeleteBranch,
   pendingAction,
   perform,
@@ -156,6 +159,10 @@ export function PullRequestActionsMenu({
   environmentConnected: boolean;
   canWriteSourceControl: boolean;
   onMaintainerEditsSaved: () => void;
+  /** The head on screen; an approval is pinned to it. */
+  headSha: string | undefined;
+  /** Runs after an approval is sent or refused, to show what the host has now. */
+  onReviewSubmitted: () => void;
   confirmDeleteBranch: () => Promise<void>;
   pendingAction: PullRequestAction | null;
   perform: PerformPullRequestAction;
@@ -208,6 +215,54 @@ export function PullRequestActionsMenu({
       return;
     }
     onMaintainerEditsSaved();
+  };
+  const submitReview = useAtomCommand(pullRequestEnvironment.submitReview, {
+    reportFailure: false,
+  });
+  const [approving, setApproving] = useState(false);
+  const canApprove =
+    detail.state === "open" &&
+    canWriteSourceControl &&
+    detail.capabilities.review.verdicts.includes("approve") &&
+    detail.viewerPermissions.verdicts.includes("approve");
+  const approve = async () => {
+    if (approving) return;
+    setApproving(true);
+    const result = await submitReview({
+      environmentId,
+      input: {
+        ...reference,
+        ...(headSha === undefined ? {} : { expectedHeadSha: headSha }),
+        verdict: "approve",
+        body: "",
+        comments: [],
+      },
+    });
+    setApproving(false);
+    if (result._tag === "Failure") {
+      toastManager.add({
+        type: "error",
+        title: m(
+          msg(
+            "Could not approve the {term, select, mr {merge request} cr {change request} other {pull request}}",
+            { term: changeRequestTermKind(terminology) },
+          ),
+        ),
+        description: readableFailure(squashAtomCommandFailure(result), m(msg("Try again."))),
+      });
+    } else {
+      toastManager.add({
+        type: "success",
+        title: m(
+          msg(
+            "{term, select, mr {Merge request} cr {Change request} other {Pull request}} approved",
+            { term: changeRequestTermKind(terminology) },
+          ),
+        ),
+      });
+    }
+    // A refusal usually means new commits, so refresh either way.
+    onReviewSubmitted();
   };
   return (
     <Menu>
@@ -356,6 +411,25 @@ export function PullRequestActionsMenu({
         ) : null}
         {detail.state === "open" ? (
           <>
+            {canApprove ? (
+              <MenuItem
+                closeOnClick={inlineConfirm.isArmed("approve")}
+                aria-label={
+                  inlineConfirm.isArmed("approve")
+                    ? gt("Confirm approval?")
+                    : gt("Approve", { $context: "review verdict" })
+                }
+                disabled={approving || actionPending || !environmentConnected}
+                {...inlineConfirm.props("approve", () => void approve())}
+              >
+                <CheckIcon className="size-3.5" />
+                {approving
+                  ? gt("Approving...")
+                  : inlineConfirm.isArmed("approve")
+                    ? gt("Confirm approval?")
+                    : gt("Approve", { $context: "review verdict" })}
+              </MenuItem>
+            ) : null}
             {showsDraftToggle ? (
               <MenuItem
                 disabled={actionPending}
@@ -407,7 +481,9 @@ export function PullRequestActionsMenu({
             ) : null}
             {showsMergeMethods ? (
               <>
-                {showsDraftToggle || showsMergeNow || showsAutoMerge ? <MenuSeparator /> : null}
+                {canApprove || showsDraftToggle || showsMergeNow || showsAutoMerge ? (
+                  <MenuSeparator />
+                ) : null}
                 <MenuRadioGroup
                   value={selectedMergeMethod}
                   onValueChange={(method) => onSelectMergeMethod(method as PullRequestMergeMethod)}
@@ -429,7 +505,7 @@ export function PullRequestActionsMenu({
               </>
             ) : null}
             {pullRequestActionMenuHasGroup(
-              showsDraftToggle,
+              canApprove || showsDraftToggle,
               showsAutoMerge || showsMergeNow,
               showsMergeMethods,
             ) ? (

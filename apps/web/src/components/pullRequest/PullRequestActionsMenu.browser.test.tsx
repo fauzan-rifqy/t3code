@@ -5,18 +5,24 @@ import { Cause } from "effect";
 import { expect, it, vi } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
 
+type CommandResult = { _tag: "Success" } | { _tag: "Failure"; cause: unknown };
 const mocks = vi.hoisted(() => ({
-  update:
-    vi.fn<(input: unknown) => Promise<{ _tag: "Success" } | { _tag: "Failure"; cause: unknown }>>(),
+  update: vi.fn<(input: unknown) => Promise<CommandResult>>(),
+  submitReview: vi.fn<(input: unknown) => Promise<CommandResult>>(),
+  reviewSubmitted: vi.fn(),
   notify: vi.fn(),
 }));
 vi.mock(
   import("~/state/pullRequests"),
-  () => ({ pullRequestEnvironment: { update: {} } }) as never,
+  () => ({ pullRequestEnvironment: { update: "update", submitReview: "submitReview" } }) as never,
 );
 vi.mock(
   import("~/state/use-atom-command"),
-  () => ({ useAtomCommand: () => mocks.update }) as never,
+  () =>
+    ({
+      useAtomCommand: (command: unknown) =>
+        command === "submitReview" ? mocks.submitReview : mocks.update,
+    }) as never,
 );
 
 vi.mock(import("../ui/toast"), () => ({ toastManager: { add: mocks.notify } }) as never);
@@ -68,8 +74,10 @@ const openDetail: Detail = {
 
 function setup() {
   mocks.update.mockReset().mockResolvedValue({ _tag: "Success" });
+  mocks.submitReview.mockReset().mockResolvedValue({ _tag: "Success" });
+  mocks.reviewSubmitted.mockReset();
   mocks.notify.mockReset();
-  return (detail: Detail = openDetail) => (
+  return (detail: Detail = openDetail, { canWriteSourceControl = true } = {}) => (
     <PullRequestActionsMenu
       environmentId={environmentId}
       reference={reference}
@@ -106,8 +114,10 @@ function setup() {
       onSelectMergeMethod={() => {}}
       showsDeleteBranch={false}
       environmentConnected={true}
-      canWriteSourceControl={true}
+      canWriteSourceControl={canWriteSourceControl}
       onMaintainerEditsSaved={() => {}}
+      headSha="abc123"
+      onReviewSubmitted={mocks.reviewSubmitted}
       confirmDeleteBranch={async () => {}}
       pendingAction={null}
       perform={async () => true}
@@ -211,4 +221,89 @@ it.each<[string, Detail]>([
   await screen.getByRole("button", { name: "More pull request actions" }).click();
   await expect.element(page.getByRole("menuitem", { name: "Open on GitHub" })).toBeVisible();
   expect(document.querySelector('[role="menuitemcheckbox"]')).toBeNull();
+});
+
+const approvableDetail: Detail = {
+  ...openDetail,
+  capabilities: {
+    ...openDetail.capabilities,
+    review: { ...openDetail.capabilities.review, verdicts: ["comment", "approve"] },
+  },
+  viewerPermissions: { ...openDetail.viewerPermissions, verdicts: ["comment", "approve"] },
+};
+
+it("approves on a confirming second click, pinned to the head on screen", async () => {
+  const control = setup();
+  await using screen = await render(control(approvableDetail));
+  await screen.getByRole("button", { name: "More pull request actions" }).click();
+  await page.getByRole("menuitem", { name: "Approve" }).click();
+  await expect.element(page.getByRole("menuitem", { name: "Confirm approval?" })).toBeVisible();
+  expect(mocks.submitReview).not.toHaveBeenCalled();
+
+  await page.getByRole("menuitem", { name: "Confirm approval?" }).click();
+  await vi.waitFor(() => expect(mocks.reviewSubmitted).toHaveBeenCalledOnce());
+  expect(mocks.submitReview).toHaveBeenCalledExactlyOnceWith({
+    environmentId,
+    input: {
+      ...reference,
+      expectedHeadSha: "abc123",
+      verdict: "approve",
+      body: "",
+      comments: [],
+    },
+  });
+  expect(mocks.notify).toHaveBeenCalledExactlyOnceWith({
+    type: "success",
+    title: "Pull request approved",
+  });
+});
+
+it("reports a refused approval and refreshes to show the host's state", async () => {
+  const control = setup();
+  mocks.submitReview.mockResolvedValueOnce({
+    _tag: "Failure",
+    cause: Cause.fail(new Error("Pull request head has moved")),
+  });
+  await using screen = await render(control(approvableDetail));
+  await screen.getByRole("button", { name: "More pull request actions" }).click();
+  await page.getByRole("menuitem", { name: "Approve" }).click();
+  await page.getByRole("menuitem", { name: "Confirm approval?" }).click();
+  await vi.waitFor(() => expect(mocks.reviewSubmitted).toHaveBeenCalledOnce());
+  expect(mocks.notify).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({
+      type: "error",
+      title: "Could not approve the pull request",
+      description: "Pull request head has moved",
+    }),
+  );
+});
+
+it.each<[string, Detail, boolean]>([
+  [
+    "the viewer may not approve, as on their own pull request",
+    {
+      ...approvableDetail,
+      viewerPermissions: { ...approvableDetail.viewerPermissions, verdicts: ["comment"] },
+    },
+    true,
+  ],
+  [
+    "the host has no approvals",
+    {
+      ...approvableDetail,
+      capabilities: {
+        ...approvableDetail.capabilities,
+        review: { ...approvableDetail.capabilities.review, verdicts: ["comment"] },
+      },
+    },
+    true,
+  ],
+  ["the pull request is closed", { ...approvableDetail, state: "closed" }, true],
+  ["the connection is read-only", approvableDetail, false],
+])("hides Approve when %s", async (_, detail, canWriteSourceControl) => {
+  const control = setup();
+  await using screen = await render(control(detail, { canWriteSourceControl }));
+  await screen.getByRole("button", { name: "More pull request actions" }).click();
+  await expect.element(page.getByRole("menuitem", { name: "Open on GitHub" })).toBeVisible();
+  await expect.element(page.getByRole("menuitem", { name: "Approve" })).not.toBeInTheDocument();
 });

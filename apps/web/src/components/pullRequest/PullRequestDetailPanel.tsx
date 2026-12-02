@@ -1703,6 +1703,8 @@ export function PullRequestDetailPanel({
                 environmentConnected={environmentConnected}
                 canWriteSourceControl={canWriteSourceControl}
                 onMaintainerEditsSaved={refreshDetail}
+                headSha={shownHeadSha}
+                onReviewSubmitted={refreshDetail}
                 confirmDeleteBranch={confirmDeleteBranch}
                 pendingAction={pendingAction}
                 perform={perform}

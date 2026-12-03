@@ -11,6 +11,7 @@ import {
 } from "./thread-list-v2-row-appearance";
 import { RowPressable } from "../../components/ui/RowPressable";
 import { CustomSnoozeSheet } from "./CustomSnoozeSheet";
+import { ThreadTagChips } from "./ThreadTagChips";
 import { appAtomRegistry } from "../../state/atom-registry";
 import { threadArrangementOpenAtom } from "../../state/thread-order";
 import { threadEnvironment } from "../../state/threads";
@@ -158,6 +159,7 @@ const DONE_STATUS_LABEL: StatusLabel = {
 };
 
 // DM Sans has no tabular figures, so a ticking timer in it reflows the row every second.
+const EMPTY_TAGS: ReadonlyArray<string> = [];
 const TABULAR_DURATION_STYLE = {
   fontFamily: Platform.OS === "ios" ? "System" : "sans-serif",
   fontWeight: "700",
@@ -897,9 +899,11 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
   const timeLabel = pendingSync ? gt("Waiting to sync") : props.timeLabel && m(props.timeLabel);
   const snoozeWakeLabelText =
     props.snoozeWakeLabelText === undefined ? undefined : m(props.snoozeWakeLabelText);
+  const tags = thread.source.tags ?? EMPTY_TAGS;
   const rowAccessibilityLabel = threadListV2RowAccessibilityLabel(
     {
       title: thread.title,
+      tags,
       variant,
       woke: showsWoke,
       // Working and waiting rows show only an icon and a duration, so name them for speech.
@@ -1123,6 +1127,7 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
             },
           ]
         : []),
+      { id: "tag", title: gt("Tag as…"), image: "tag" },
       { id: "copy-thread", title: gt("Copy thread"), image: "text.bubble" },
       { id: "copy-thread-id", title: gt("Copy thread ID"), image: "doc.on.doc" },
       ...(canShareWithGuest
@@ -1264,6 +1269,12 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
         });
       }
       if (nativeEvent.event === "delete") handleDelete();
+      if (nativeEvent.event === "tag") {
+        navigation.navigate("ThreadTags", {
+          environmentId: thread.environmentId,
+          threadId: thread.id,
+        });
+      }
       if (nativeEvent.event === "snooze:custom") {
         setCustomSnoozeOpen(true);
         return;
@@ -1517,6 +1528,11 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
           />
         </View>
       ) : null}
+      {tags.length > 0 ? (
+        <View className="mt-1" style={{ paddingLeft: titleTextInset }}>
+          <ThreadTagChips environmentId={thread.environmentId} tags={tags} limit={2} />
+        </View>
+      ) : null}
       <View className="mt-1 flex-row items-center gap-2" style={{ paddingLeft: titleTextInset }}>
         {(rawStatus === "failed" || rawStatus === "limited") && thread.runtime?.lastError ? (
           <Text
@@ -1744,6 +1760,11 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
             >
               {thread.title}
             </Text>
+            {tags.length > 0 ? (
+              <View className="mt-0.5">
+                <ThreadTagChips environmentId={thread.environmentId} tags={tags} limit={2} />
+              </View>
+            ) : null}
             {providerNameLabel ? (
               <Text
                 className={cn(

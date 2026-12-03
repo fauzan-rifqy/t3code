@@ -313,6 +313,8 @@ export function resolveThreadListV2Status(
 export function threadListV2RowAccessibilityLabel(
   input: {
     readonly title: string;
+    /** Chips are hidden from screen readers, so their names are read here. */
+    readonly tags?: ReadonlyArray<string>;
     readonly variant: "card" | "slim";
     readonly woke: boolean;
     readonly statusLabel: string | undefined;
@@ -335,6 +337,9 @@ export function threadListV2RowAccessibilityLabel(
     input.title,
     meta,
     input.providerNameLabel,
+    input.tags && input.tags.length > 0
+      ? resolve(msg("tagged {tags}", { tags: input.tags.join(", ") }))
+      : null,
     input.hasQueuedMessages ? resolve(msg("messages queued to send")) : null,
     input.regeneratingTitle ? resolve(msg("regenerating title")) : null,
   ]

@@ -42,6 +42,7 @@ describe("buildThreadActionMenuItems", () => {
             "unpin",
             "unsettle",
             "unsnooze",
+            "tag",
             "rename",
             "regenerate-title",
             "auto-settle",
@@ -52,6 +53,7 @@ describe("buildThreadActionMenuItems", () => {
             "pin",
             "settle",
             "snooze",
+            "tag",
             "rename",
             "regenerate-title",
             "auto-settle",
@@ -82,6 +84,24 @@ describe("buildThreadActionMenuItems", () => {
   ])("omits mark unread %s", (_, overrides) => {
     const items = buildThreadActionMenuItems({ ...baseState, ...overrides });
     expect(items.map((item) => item.id)).not.toContain("mark-unread");
+  });
+
+  it("offers Tag as… after Snooze and before Rename", () => {
+    const ids = buildThreadActionMenuItems(baseState).map((item) => item.id);
+    expect(ids.indexOf("tag")).toBe(ids.indexOf("snooze") + 1);
+    expect(ids.indexOf("rename")).toBe(ids.indexOf("tag") + 1);
+    expect(buildThreadActionMenuItems(baseState).find((item) => item.id === "tag")).toMatchObject({
+      icon: "tag",
+    });
+    expect(
+      buildThreadActionMenuItems(baseState).find((item) => item.id === "tag")?.disabled,
+    ).toBeFalsy();
+  });
+
+  it("keeps Tag as… disabled for a triage-only grant", () => {
+    const items = buildThreadActionMenuItems({ ...baseState, canOperate: false, canTriage: true });
+    expect(items.find((item) => item.id === "tag")?.disabled).toBe(true);
+    expect(items.find((item) => item.id === "snooze")?.disabled).toBeFalsy();
   });
 
   it("disables only rename where no inline title editor exists", () => {

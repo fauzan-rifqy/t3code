@@ -35,6 +35,9 @@ function recordEffect(action: string) {
 }
 
 vi.mock("../components/CustomSnoozeDialog", () => ({ requestCustomSnooze: vi.fn() }));
+vi.mock("../components/threadTags/ThreadTagPicker", () => ({
+  requestThreadTagPicker: vi.fn(() => recordEffect("tag")),
+}));
 vi.mock("react", () => ({
   useCallback: (callback: unknown) => callback,
   useMemo: (factory: () => unknown) => factory(),
@@ -143,6 +146,7 @@ vi.mock("./useThreadActions", () => ({
     ),
 }));
 
+import { requestThreadTagPicker } from "../components/threadTags/ThreadTagPicker";
 import { useThreadActionMenu } from "./useThreadActionMenu";
 
 const target = {
@@ -193,5 +197,18 @@ describe("thread menu permissions", () => {
     expect(items[0]?.disabled).not.toBe(true);
     expect(state.effects).toEqual(["find"]);
     expect(onFind).toHaveBeenCalledExactlyOnceWith(target);
+  });
+
+  it("opens the tag picker from the header menu and the palette", async () => {
+    state.granted.add("secondary");
+    state.show.mockResolvedValue("tag");
+    createMenu().openMenu(position);
+    await state.completed.promise;
+    expect(state.show.mock.calls[0]![0].some((item) => item.id === "tag")).toBe(true);
+    expect(vi.mocked(requestThreadTagPicker)).toHaveBeenLastCalledWith(target);
+
+    state.completed = deferred<void>();
+    await createMenu().readMenu()!.run("tag");
+    expect(state.effects).toEqual(["tag", "tag"]);
   });
 });

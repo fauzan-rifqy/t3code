@@ -275,6 +275,13 @@ describe("threadListV2RowAccessibilityLabel", () => {
       }),
     ).toBe("Fix login, in 2h, Codex");
   });
+
+  it("names every tag, since the chips are hidden from screen readers", () => {
+    expect(threadListV2RowAccessibilityLabel({ ...row, tags: ["Review", "Release blocker"] })).toBe(
+      "Fix login, 5m, Codex, tagged Review, Release blocker",
+    );
+    expect(threadListV2RowAccessibilityLabel({ ...row, tags: [] })).toBe("Fix login, 5m, Codex");
+  });
 });
 
 describe("resolveThreadListV2SwipeActions", () => {

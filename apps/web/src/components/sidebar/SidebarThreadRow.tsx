@@ -2,6 +2,7 @@ import { useAtomMount, useAtomValue } from "@effect/atom-react";
 import { asLaunchingThread } from "@t3tools/client-runtime/state/thread-inbox";
 import { ThreadHoverCard, ThreadHoverCardPopup } from "../ThreadHoverCard";
 import { ThreadTerminalStatusButton } from "../ThreadStatusIndicators";
+import { ThreadTagChips } from "../threadTags/ThreadTagChips";
 import { discardComposerDraft } from "../../lib/discardComposerDraft";
 import { formatWorktreePathForDisplay } from "../../worktreeCleanup";
 import { contextMenuSourceOf } from "../../contextMenuSource";
@@ -502,6 +503,7 @@ export const draftPenClassName = "size-3 shrink-0 text-warning-foreground";
 // re-renders every row and marker on each sidebar update.
 export const SIDEBAR_SORTABLE_DRAG_DISABLED = { draggable: true } as const;
 const SIDEBAR_SORTABLE_DRAG_ENABLED = { draggable: false } as const;
+const EMPTY_TAGS: ReadonlyArray<string> = [];
 
 // Takes the row's props rather than a render function: a closure from the
 // sidebar body is new on every sidebar render, which rebuilt the bag and
@@ -1092,11 +1094,13 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
       </span>
     ) : null;
 
+  const tags = thread.source.tags ?? EMPTY_TAGS;
   const accessibility = resolveSidebarRowAccessibility({
     title: thread.title,
     statusLabel: pendingSync ? gt("Pending") : (topStatus?.label ?? null),
     projectDisplayName: props.projectDisplayName,
     isActive: props.isActive,
+    tagsLabel: tags.length > 0 ? gt("Tagged {tags}", { tags: tags.join(", ") }) : null,
   });
 
   const title = isRenaming ? (
@@ -1285,6 +1289,7 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
   const diff = latestRunDiff(thread);
   // Only the trailing icons would remain, so the row moves them to the title line instead.
   const metaLineEmpty =
+    tags.length === 0 &&
     props.environmentLabel === null &&
     prBadge === null &&
     issueBadge === null &&
@@ -1293,6 +1298,9 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
     runningTerminalIds.length === 0;
   const metaLine = metaLineEmpty ? null : (
     <div className="mt-0.5 flex min-w-0 items-center gap-1.5 text-secondary-label text-xs">
+      {tags.length > 0 ? (
+        <ThreadTagChips environmentId={thread.environmentId} tags={tags} limit={2} />
+      ) : null}
       {props.environmentLabel !== null ? (
         <>
           <EnvironmentMachineIcon
@@ -1394,6 +1402,9 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
               )}
               {draftIndicator}
               {title}
+              {multiline || tags.length === 0 ? null : (
+                <ThreadTagChips environmentId={thread.environmentId} tags={tags} limit={1} />
+              )}
               {multiline ? titleLineIcons : null}
               {pinIndicator}
               {multiline ? null : terminalStatusIcon}

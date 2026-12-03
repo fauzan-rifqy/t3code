@@ -169,6 +169,35 @@ it("drops a hand-edited non-string hidden tag and keeps the rest of the settings
   expect(settings.hideTaggedThreads).toBe(true);
 });
 
+describe("threadTagList", () => {
+  const decodeServerSettingsPatch = Schema.decodeUnknownSync(ServerSettingsPatch);
+  const review = { tag: "Review", color: "blue-mid", listed: true };
+
+  it("defaults to an empty list", () => {
+    expect(decodeServerSettings({}).threadTagList).toEqual([]);
+  });
+
+  it("drops a bad entry and keeps the others and the rest of the settings", () => {
+    const settings = decodeServerSettings({
+      threadTagList: [review, { tag: "Spike", color: "magenta-mid", listed: true }, "x"],
+      hideTaggedThreads: true,
+    });
+    expect(settings.threadTagList).toEqual([review]);
+    expect(settings.hideTaggedThreads).toBe(true);
+  });
+
+  it("round-trips a valid list through a patch", () => {
+    const list = [review, { tag: "Spike", color: "purple-light", listed: false }];
+    expect(decodeServerSettingsPatch({ threadTagList: list }).threadTagList).toEqual(list);
+    expect(decodeServerSettings({ threadTagList: list }).threadTagList).toEqual(list);
+  });
+
+  it("rejects a patch with more than 100 entries", () => {
+    const list = Array.from({ length: 101 }, (_, index) => ({ ...review, tag: `Tag ${index}` }));
+    expect(() => decodeServerSettingsPatch({ threadTagList: list })).toThrow();
+  });
+});
+
 describe("ServerSettings secret providers", () => {
   const onePassword = (account: string) => ({
     kind: "one_password",

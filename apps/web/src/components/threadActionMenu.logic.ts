@@ -20,6 +20,7 @@ export type ThreadActionMenuId =
   | "snooze"
   | `snooze:${string}`
   | "unsnooze"
+  | "tag"
   | "rename"
   | "regenerate-title"
   | "mark-unread"
@@ -214,6 +215,7 @@ export function buildThreadActionMenuItems(
               },
         ]
       : []),
+    { id: "tag", label: resolve(msg("Tag as…")), icon: "tag" },
     {
       id: "rename",
       label: resolve(msg("Rename thread")),

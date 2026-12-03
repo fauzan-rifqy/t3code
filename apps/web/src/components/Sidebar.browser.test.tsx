@@ -30,6 +30,7 @@ import { readEnvironmentScope, useEnvironmentScope } from "../state/session";
 import { useOrchestrationCommand } from "../state/use-orchestration-command";
 import { useTerminalUiStateStore } from "../terminalUiStateStore";
 import { readLocalApi } from "../localApi";
+import { requestThreadTagPicker } from "./threadTags/ThreadTagPicker";
 import type { Project } from "../types";
 import Sidebar from "./Sidebar";
 import { THREAD_JUMP_HINT_SHOW_DELAY_MS } from "./Sidebar.logic";
@@ -49,6 +50,7 @@ vi.mock("./sidebar/SidebarThreadRow", { spy: true });
 vi.mock("../state/session", { spy: true });
 vi.mock("../state/use-orchestration-command", { spy: true });
 vi.mock("../localApi", { spy: true });
+vi.mock("./threadTags/ThreadTagPicker", () => ({ requestThreadTagPicker: vi.fn() }));
 vi.mock(import("../state/server"), async (original) => {
   const { Atom } = await import("effect/reactivity");
   const { compileResolvedKeybindingsConfig } = await import("@t3tools/shared/keybindings");
@@ -477,6 +479,123 @@ describe("sidebar thread menu", () => {
     await userEvent.click(row, { button: "right" });
     await vi.waitFor(() => expect(show).toHaveBeenCalledTimes(2));
     expect(show.mock.lastCall?.[2]).toBe("mouse");
+  });
+});
+
+describe("sidebar thread tagging", () => {
+  it("opens the tag picker for the right-clicked thread", async () => {
+    const activeProject = project("active");
+    const thread = threadShell(activeProject.id, 0);
+    const threadRef = { environmentId: activeProject.environmentId, threadId: thread.id };
+    const show = vi.fn().mockResolvedValue("tag");
+    vi.mocked(readLocalApi).mockReturnValue({ contextMenu: { show } } as unknown as LocalApi);
+    vi.mocked(readEnvironmentScope).mockReturnValue(true);
+    vi.mocked(useProjects).mockReturnValue([activeProject]);
+    vi.mocked(useQuietThreadShells).mockReturnValue([thread]);
+    vi.mocked(useThreadRouteTarget).mockReturnValue({ kind: "server", threadRef });
+    vi.mocked(useHandleNewThread).mockReturnValue({
+      activeDraftThread: null,
+      activeThread: null,
+      defaultProjectRef: {
+        environmentId: activeProject.environmentId,
+        projectId: activeProject.id,
+      },
+      defaultProjectFallbackReady: true,
+      handleNewThread: vi.fn().mockResolvedValue(null),
+      routeDraftId: null,
+      routeThreadRef: threadRef,
+    });
+    await using screen = await render(
+      <SidebarProvider>
+        <Sidebar routeReveal={{ observedKey: null, pendingKey: null }} />
+      </SidebarProvider>,
+    );
+    const row = screen.getByText("Thread 0").first();
+    await expect.element(row).toBeInTheDocument();
+    await userEvent.click(row, { button: "right" });
+    await vi.waitFor(() =>
+      expect(vi.mocked(requestThreadTagPicker)).toHaveBeenCalledWith(
+        expect.objectContaining(threadRef),
+      ),
+    );
+    expect(show.mock.lastCall?.[0].some((item: { id: string }) => item.id === "tag")).toBe(true);
+  });
+});
+
+describe("sidebar thread tag chips", () => {
+  it("shows chips on card and one-line rows and names every tag for assistive tech", async () => {
+    const activeProject = project("active");
+    const withTags = (thread: EnvironmentThreadShell, tags: ReadonlyArray<string>) => ({
+      ...thread,
+      source: { ...thread.source, tags },
+    });
+    const card = withTags(threadShell(activeProject.id, 0), [
+      "Waiting on client",
+      "Release blocker",
+      "Spike",
+    ]);
+    const untagged = threadShell(activeProject.id, 1);
+    const slim = withTags(
+      makeThreadFixture({
+        environmentId: activeProject.environmentId,
+        projectId: activeProject.id,
+        id: ThreadId.make("settled-tagged"),
+        title: "Settled tagged",
+        settledOverride: "settled",
+        settledAt: "2026-01-01T00:00:00.000Z",
+      }),
+      ["Review", "Spike"],
+    );
+    const threadRef = { environmentId: activeProject.environmentId, threadId: card.id };
+    vi.mocked(useProjects).mockReturnValue([activeProject]);
+    vi.mocked(useQuietThreadShells).mockReturnValue([card, untagged, slim]);
+    vi.mocked(useServerConfigs).mockReturnValue(
+      new Map([
+        [
+          activeProject.environmentId,
+          {
+            scratchWorkspaceRoot: null,
+            shellThreadFamilies: false,
+          } as unknown as EnvironmentServerConfig,
+        ],
+      ]),
+    );
+    vi.mocked(useThreadRouteTarget).mockReturnValue({ kind: "server", threadRef });
+    vi.mocked(useHandleNewThread).mockReturnValue({
+      activeDraftThread: null,
+      activeThread: null,
+      defaultProjectRef: {
+        environmentId: activeProject.environmentId,
+        projectId: activeProject.id,
+      },
+      defaultProjectFallbackReady: true,
+      handleNewThread: vi.fn().mockResolvedValue(null),
+      routeDraftId: null,
+      routeThreadRef: threadRef,
+    });
+    await using screen = await render(
+      <SidebarProvider>
+        <Sidebar routeReveal={{ observedKey: null, pendingKey: null }} />
+      </SidebarProvider>,
+    );
+    const rowFor = (title: string) =>
+      screen.container.querySelector<HTMLElement>(`[data-sidebar-row][aria-label^="${title}"]`);
+    const chipText = (row: HTMLElement | null) =>
+      row?.querySelector('[data-testid="thread-tag-chips"]')?.textContent ?? null;
+
+    await vi.waitFor(() => expect(rowFor("Thread 0")).not.toBeNull());
+    expect(rowFor("Thread 0")!.dataset.testid).toBe("sidebar-row-card");
+    expect(chipText(rowFor("Thread 0"))).toBe("Waiting on clientRelease blocker+1");
+    expect(rowFor("Thread 0")!.getAttribute("aria-label")).toContain(
+      "Tagged Waiting on client, Release blocker, Spike",
+    );
+    expect(chipText(rowFor("Thread 1"))).toBeNull();
+
+    const shelf = screen.container.querySelector<HTMLElement>('[data-sidebar-row="shelf:settled"]');
+    if (shelf?.getAttribute("aria-expanded") === "false") await act(() => shelf.click());
+    await vi.waitFor(() => expect(rowFor("Settled tagged")).not.toBeNull());
+    expect(rowFor("Settled tagged")!.dataset.testid).toBe("sidebar-row-slim");
+    expect(chipText(rowFor("Settled tagged"))).toBe("Review+1");
   });
 });
 

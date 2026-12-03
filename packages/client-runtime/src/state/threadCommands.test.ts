@@ -452,6 +452,7 @@ describe("remote thread lifecycle commands", () => {
     ["pin", { orderKey: "a" }, { pinnedAt: expect.any(Object), pinOrderKey: "a" }],
     ["unpin", {}, { pinnedAt: null, pinOrderKey: null }],
     ["setAutoSettle", { enabled: false }, { autoSettleDisabledAt: expect.any(Object) }],
+    ["setTag", {}, { tags: ["Review"] }],
     ["reorderPin", { orderKey: "b" }, { pinOrderKey: "b" }],
     ["reorderActive", { orderKey: "b" }, { activeOrderKey: "b" }],
   ] as const;
@@ -491,6 +492,8 @@ describe("remote thread lifecycle commands", () => {
                 enabled: false,
                 orderKey: "a",
                 snoozedUntil: "2099-01-01T00:00:00.000Z",
+                tag: "Review",
+                tagged: true,
                 ...input,
               },
             }),
@@ -504,6 +507,31 @@ describe("remote thread lifecycle commands", () => {
         expect((yield* Fiber.join(result))._tag).toBe("Failure");
         expect(h.registry.get(h.visibleAtom)).toBe(initial);
       }),
+  );
+
+  it.effect("sends a tag change as thread.tag.set", () =>
+    Effect.gen(function* () {
+      const h = yield* makeHarness();
+      h.registry.set(h.snapshotAtom(ENVIRONMENT_ID), SNAPSHOT);
+      const result = yield* Effect.forkChild(
+        Effect.exit(
+          h.commands.setTag.run(h.registry, {
+            environmentId: ENVIRONMENT_ID,
+            input: { threadId: THREAD_ID, tag: "Review", tagged: false },
+          }),
+        ),
+        { startImmediately: true },
+      );
+      const request = yield* Queue.take(h.requests);
+      expect(request.command).toMatchObject({
+        type: "thread.tag.set",
+        threadId: THREAD_ID,
+        tag: "Review",
+        tagged: false,
+      });
+      yield* Deferred.succeed(request.reply, { sequence: 2 });
+      expect((yield* Fiber.join(result))._tag).toBe("Success");
+    }),
   );
 
   it.effect("restamps snoozedAt when re-snoozing to the same wake time", () =>

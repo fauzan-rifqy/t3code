@@ -371,6 +371,14 @@
       "types": "./src/state/usageProgress.ts",
       "default": "./src/state/usageProgress.ts"
     },
+    "./state/thread-tag-colors": {
+      "types": "./src/state/threadTagColors.ts",
+      "default": "./src/state/threadTagColors.ts"
+    },
+    "./state/thread-tag-list": {
+      "types": "./src/state/threadTagList.ts",
+      "default": "./src/state/threadTagList.ts"
+    },
     "./state/server": {
       "types": "./src/state/server.ts",
       "default": "./src/state/server.ts"

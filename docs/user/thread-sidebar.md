@@ -173,6 +173,27 @@ Pinned threads stay above the folders, and Snoozed and Settled stay below them. 
 can drag a thread onto the composer to mention it, but not within the sidebar, and the Working
 section is off. Each device keeps its own choice.
 
+## Tag threads
+
+Tag a thread to mark it for a reason of your own, such as a release blocker or a
+reply you are waiting on. Each tag shows as a coloured chip on the thread's row, so
+tagged threads stand out in the sidebar and in the mobile thread list.
+
+Choose **Tag as…** from a thread's menu: right-click it in the sidebar, open the
+menu in the thread's header, or find **Tag as…** in the command palette. On
+mobile, long-press the thread. Choose a tag to add it, or choose a ticked tag to
+take it off. A thread can have several tags.
+
+To make a new tag, type its name and press Enter. It starts with a random colour
+that no other tag uses; pick one of the 21 colours first if you prefer another. New
+tags join the list for every thread on that machine, and every device connected to
+it shows them.
+
+Select **×** next to a tag to remove it from the list. Threads keep the tag and its
+colour. Type the name again to bring it back with its old colour, or pick a new
+colour first to recolour it everywhere. Changing the list needs permission to
+change the machine's settings.
+
 ## Settle finished work
 
 Choose **Settle thread** from its menu to move finished work out of the active list

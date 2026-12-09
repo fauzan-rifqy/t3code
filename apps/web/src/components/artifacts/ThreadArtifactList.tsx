@@ -103,7 +103,7 @@ export function ThreadArtifactList({
   };
 
   return (
-    <ul aria-label={gt("Artifacts")} className="m-0 flex list-none flex-col p-0">
+    <ul aria-label={gt`Artifacts`} className="m-0 flex list-none flex-col p-0">
       {artifacts.map((artifact) => (
         <li key={artifact.url} className="group/artifact-row flex min-w-0 items-center">
           <a
@@ -129,7 +129,7 @@ export function ThreadArtifactList({
           {canRemove ? (
             <button
               type="button"
-              aria-label={gt("Remove {title} from this thread", { title: artifact.title })}
+              aria-label={gt`Remove ${{ title: artifact.title }} from this thread`}
               onClick={(event) => void remove(event, artifact)}
               className="ml-0.5 inline-flex size-6 shrink-0 items-center justify-center rounded-sm text-muted-foreground opacity-0 hover:bg-accent/60 hover:text-foreground focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-ring group-hover/artifact-row:opacity-100"
             >

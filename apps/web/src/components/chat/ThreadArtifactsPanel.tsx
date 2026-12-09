@@ -16,7 +16,7 @@ export function ThreadArtifactsPanel(props: {
   const artifacts = useQuietThreadShell(threadRef)?.artifacts ?? [];
   if (artifacts.length === 0) return null;
   return (
-    <ThreadDetailsSection headingId="thread-details-artifacts-heading" title={gt("Artifacts")}>
+    <ThreadDetailsSection headingId="thread-details-artifacts-heading" title={gt`Artifacts`}>
       <div data-thread-artifacts-panel>
         <ThreadArtifactList artifacts={artifacts} threadRef={threadRef} />
       </div>

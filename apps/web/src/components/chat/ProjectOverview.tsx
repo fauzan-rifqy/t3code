@@ -1,7 +1,7 @@
 import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
 import type { EnvironmentId, ProjectId, ScopedThreadRef } from "@t3tools/contracts";
 import { useNavigate } from "@tanstack/react-router";
-import { T, useGT } from "gt-react";
+import { select, T, useGT } from "gt-react";
 import { ArrowRightIcon, PanelRightIcon, ScanSearchIcon, WrenchIcon } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";
 
@@ -189,10 +189,7 @@ export function OpenPullRequestSummary({
   const gt = useGT();
   const providers = data?.providers ?? [];
   const term = changeRequestTermKind(sourceControlClients.get(providers[0]?.kind).changeRequest);
-  const title = gt(
-    "Open {term, select, mr {merge requests} cr {change requests} other {pull requests}}",
-    { term },
-  );
+  const title = gt`Open ${select({ term }, { mr: "merge requests", cr: "change requests", other: "pull requests" })}`;
   const icon = <PullRequestGlyph.pullRequest aria-hidden />;
 
   if (data === null) {
@@ -268,13 +265,7 @@ export function OpenPullRequestSummary({
         <ProjectOverviewSection.Note>
           <span className="min-w-0 truncate">
             {providers[0]?.detail ??
-              gt(
-                "Connect {host} to see this project's open {term, select, mr {merge requests} cr {change requests} other {pull requests}}.",
-                {
-                  host: providers[0]?.host ?? "",
-                  term,
-                },
-              )}
+              gt`Connect ${{ host: providers[0]?.host ?? "" }} to see this project's open ${select({ term }, { mr: "merge requests", cr: "change requests", other: "pull requests" })}.`}
           </span>
           <span className="ml-auto shrink-0">
             <Button size="xs" variant="ghost-muted" onClick={onOpenSettings}>
@@ -293,10 +284,7 @@ export function OpenPullRequestSummary({
         </ProjectOverviewSection.Note>
       ) : (
         <ProjectOverviewSection.Note>
-          {gt(
-            "No open {term, select, mr {merge requests} cr {change requests} other {pull requests}}.",
-            { term },
-          )}
+          {gt`No open ${select({ term }, { mr: "merge requests", cr: "change requests", other: "pull requests" })}.`}
         </ProjectOverviewSection.Note>
       )}
     </ProjectOverviewSection.Root>
@@ -377,13 +365,10 @@ function PullRequestSummaryRow({
         <MenuItem disabled={actionsDisabled} onClick={() => onStart("review")}>
           <ScanSearchIcon className="mt-1 size-3.5 shrink-0 self-start" />
           <span className="flex min-w-0 flex-col">
-            <span>{pendingKind === "review" ? gt("Preparing...") : gt("Review")}</span>
+            <span>{pendingKind === "review" ? gt`Preparing...` : gt`Review`}</span>
             <span className="text-muted-foreground text-xs">
               {disabledReason ??
-                gt(
-                  "Checks out #{number} in its own worktree and reviews it in {title}, without changing code.",
-                  { number: entry.number, title: reviewTitle },
-                )}
+                gt`Checks out #${{ number: entry.number }} in its own worktree and reviews it in ${{ title: reviewTitle }}, without changing code.`}
             </span>
           </span>
         </MenuItem>
@@ -391,14 +376,11 @@ function PullRequestSummaryRow({
           <WrenchIcon className="mt-1 size-3.5 shrink-0 self-start" />
           <span className="flex min-w-0 flex-col">
             <span>
-              {pendingKind === "address-feedback" ? gt("Preparing...") : gt("Address feedback")}
+              {pendingKind === "address-feedback" ? gt`Preparing...` : gt`Address feedback`}
             </span>
             <span className="text-muted-foreground text-xs">
               {disabledReason ??
-                gt(
-                  "Checks out #{number} in its own worktree and fixes its review feedback and failing checks in {title}.",
-                  { number: entry.number, title: feedbackTitle },
-                )}
+                gt`Checks out #${{ number: entry.number }} in its own worktree and fixes its review feedback and failing checks in ${{ title: feedbackTitle }}.`}
             </span>
           </span>
         </MenuItem>
@@ -407,10 +389,7 @@ function PullRequestSummaryRow({
             <MenuSeparator />
             <MenuItem onClick={onOpen}>
               <PanelRightIcon className="size-3.5" />
-              {gt(
-                "Open {term, select, mr {merge request} cr {change request} other {pull request}}",
-                { term },
-              )}
+              {gt`Open ${select({ term }, { mr: "merge request", cr: "change request", other: "pull request" })}`}
             </MenuItem>
           </>
         )}

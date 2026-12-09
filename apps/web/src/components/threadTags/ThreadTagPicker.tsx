@@ -83,7 +83,7 @@ function ThreadTagPickerDialog(props: { readonly threadRef: ScopedThreadRef }) {
       type: "error",
       title,
       description:
-        thrownErrorMessage(squashAtomCommandFailure(result), m) ?? gt("An error occurred."),
+        thrownErrorMessage(squashAtomCommandFailure(result), m) ?? gt`An error occurred.`,
     });
   };
 
@@ -99,7 +99,7 @@ function ThreadTagPickerDialog(props: { readonly threadRef: ScopedThreadRef }) {
           environmentId,
           input: { threadId: props.threadRef.threadId, tag, tagged },
         }).then((result) => {
-          reportFailure(gt("Could not change the thread's tags"), result);
+          reportFailure(gt`Could not change the thread's tags`, result);
         });
       }}
       onListChange={async (next) => {
@@ -108,7 +108,7 @@ function ThreadTagPickerDialog(props: { readonly threadRef: ScopedThreadRef }) {
           input: { patch: { threadTagList: next } },
         });
         if (result._tag === "Success") return true;
-        reportFailure(gt("Could not change the tag list"), result);
+        reportFailure(gt`Could not change the tag list`, result);
         return false;
       }}
       onClose={closeThreadTagPicker}
@@ -166,7 +166,7 @@ export function ThreadTagPickerView(props: ThreadTagPickerViewProps) {
   const changeList = async (change: ThreadTagListChange): Promise<boolean> => {
     const result = nextThreadTagList(props.list, change);
     if (result._tag === "Full") {
-      setError(gt("The tag list is full. Remove a tag from the list first."));
+      setError(gt`The tag list is full. Remove a tag from the list first.`);
       return false;
     }
     setSaving(true);
@@ -199,29 +199,29 @@ export function ThreadTagPickerView(props: ThreadTagPickerViewProps) {
   };
 
   const hueLabels: Record<(typeof THREAD_TAG_HUES)[number], string> = {
-    red: gt("Red", { $context: "tag colour" }),
-    orange: gt("Orange", { $context: "tag colour" }),
-    yellow: gt("Yellow", { $context: "tag colour" }),
-    green: gt("Green", { $context: "tag colour" }),
-    teal: gt("Teal", { $context: "tag colour" }),
-    blue: gt("Blue", { $context: "tag colour" }),
-    purple: gt("Purple", { $context: "tag colour" }),
+    red: gt({ context: "tag colour" })`Red`,
+    orange: gt({ context: "tag colour" })`Orange`,
+    yellow: gt({ context: "tag colour" })`Yellow`,
+    green: gt({ context: "tag colour" })`Green`,
+    teal: gt({ context: "tag colour" })`Teal`,
+    blue: gt({ context: "tag colour" })`Blue`,
+    purple: gt({ context: "tag colour" })`Purple`,
   };
   const shadeLabels: Record<(typeof THREAD_TAG_SHADES)[number], string> = {
-    light: gt("light", { $context: "tag colour shade" }),
-    mid: gt("mid", { $context: "tag colour shade" }),
-    deep: gt("deep", { $context: "tag colour shade" }),
+    light: gt({ context: "tag colour shade" })`light`,
+    mid: gt({ context: "tag colour shade" })`mid`,
+    deep: gt({ context: "tag colour shade" })`deep`,
   };
   const colorLabel = (color: ThreadTagColor) => {
     const entry = threadTagPaletteEntry(color);
-    return gt("{hue}, {shade}", { hue: hueLabels[entry.hue], shade: shadeLabels[entry.shade] });
+    return gt`${{ hue: hueLabels[entry.hue] }}, ${{ shade: shadeLabels[entry.shade] }}`;
   };
 
   const notice =
     draft?.kind === "too-long"
-      ? gt("Tag names can be up to {count} characters.", { count: MAX_THREAD_TAG_LENGTH })
+      ? gt`Tag names can be up to ${{ count: MAX_THREAD_TAG_LENGTH }} characters.`
       : draft !== null && !props.canEditList
-        ? gt("Changing the tag list needs permission to change this machine's settings.")
+        ? gt`Changing the tag list needs permission to change this machine's settings.`
         : null;
 
   return (
@@ -244,9 +244,9 @@ export function ThreadTagPickerView(props: ThreadTagPickerViewProps) {
           <div className="flex flex-col gap-3">
             <Input
               ref={inputRef}
-              aria-label={gt("Find or create a tag")}
+              aria-label={gt`Find or create a tag`}
               aria-describedby={notice || error ? `${id}-notice` : undefined}
-              placeholder={gt("Find or create a tag")}
+              placeholder={gt`Find or create a tag`}
               value={query}
               onChange={(event) => {
                 setQuery(event.currentTarget.value);
@@ -276,7 +276,7 @@ export function ThreadTagPickerView(props: ThreadTagPickerViewProps) {
               </p>
             ) : null}
             {picker.entries.length > 0 ? (
-              <ul className="-mx-1 flex max-h-64 flex-col overflow-y-auto" aria-label={gt("Tags")}>
+              <ul className="-mx-1 flex max-h-64 flex-col overflow-y-auto" aria-label={gt`Tags`}>
                 {picker.entries.map((entry, index) => {
                   const palette = threadTagPaletteEntry(entry.color);
                   return (
@@ -311,7 +311,7 @@ export function ThreadTagPickerView(props: ThreadTagPickerViewProps) {
                         <Button
                           size="icon-sm"
                           variant="ghost"
-                          aria-label={gt("Remove {tag} from the list", { tag: entry.tag })}
+                          aria-label={gt`Remove ${{ tag: entry.tag }} from the list`}
                           disabled={saving}
                           onClick={() => {
                             setError(null);
@@ -348,13 +348,13 @@ export function ThreadTagPickerView(props: ThreadTagPickerViewProps) {
                   />
                   <span className="min-w-0 truncate">
                     {editableDraft.kind === "create"
-                      ? gt("Create “{tag}”", { tag: editableDraft.tag })
-                      : gt("Add “{tag}” back", { tag: editableDraft.tag })}
+                      ? gt`Create “${{ tag: editableDraft.tag }}”`
+                      : gt`Add “${{ tag: editableDraft.tag }}” back`}
                   </span>
                 </button>
                 <div
                   role="radiogroup"
-                  aria-label={gt("Tag colour")}
+                  aria-label={gt`Tag colour`}
                   className="grid grid-cols-7 gap-1.5"
                 >
                   {THREAD_TAG_SHADES.flatMap((shade) =>

@@ -5,18 +5,46 @@ const { test } = require("node:test");
 
 const read = (path) => readFileSync(join(__dirname, "..", path), "utf8");
 
-test("the Vite+ toolchain is cached before the job installs or runs project code", () => {
-  const names = Array.from(
-    read("actions/setup-ci-deps/action.yml").matchAll(
-      /^ {4}- name: (.+)\n(?: {6}.*\n)*? {6}uses: (\S+)|^ {4}- name: (.+)$/gm,
-    ),
-    (match) => ({ name: match[1] ?? match[3], uses: match[2] ?? "" }),
+function jobs(path) {
+  const body = read(path).split(/^jobs:\n/m)[1];
+  const found = {};
+  for (const block of body.split(/^(?=  [\w-]+:\n)/m)) {
+    const name = /^  ([\w-]+):\n/.exec(block)?.[1];
+    if (name) found[name] = block;
+  }
+  return found;
+}
+
+const steps = (block) => block.split(/^ {4,6}- /m).slice(1);
+const runsProjectCode = (block) =>
+  /setup-vp@|setup-ci-deps|eas-local-build|expo-github-action|\b(?:vp|pnpm|npm|npx|eas) /.test(
+    block,
   );
-  const index = (name) => names.findIndex((step) => step.name === name);
-  assert.match(names[index("Restore Vite+")].uses, /^actions\/cache\/restore@/);
-  assert.match(names[index("Save Vite+")].uses, /^actions\/cache\/save@/);
-  assert.ok(index("Save Vite+") < index("Resolve pnpm store"));
-  assert.ok(index("Save Vite+") < index("Install dependencies"));
-  // The combined action saves at the end of the job, after everything ran.
-  assert.ok(names.every((step) => !step.uses.startsWith("actions/cache@")));
+
+const mobileWorkflows = ["workflows/mobile-nitro-cd.yml"];
+
+for (const path of mobileWorkflows) {
+  test(`${path}: no job that installs or builds can push to the repository`, () => {
+    for (const [name, block] of Object.entries(jobs(path))) {
+      if (/^ {4}uses: /m.test(block)) continue;
+      const writes = /contents: write|write-all|record-build-tag|create-github-app-token/.test(
+        block,
+      );
+      assert.match(block, /^ {4}permissions:\n/m, `${name} declares its permissions`);
+      assert.ok(!(writes && runsProjectCode(block)), `${name} holds a write token and runs code`);
+    }
+  });
+}
+
+test("jobs that push run this workflow's own actions", () => {
+  for (const file of mobileWorkflows) {
+    for (const [name, block] of Object.entries(jobs(file))) {
+      if (!/contents: write|create-github-app-token/.test(block)) continue;
+      const jobSteps = steps(block);
+      const checkout = jobSteps.findIndex((step) => /^ +ref: .*\b(?:inputs|needs)\./m.test(step));
+      if (checkout === -1) continue;
+      const local = jobSteps.slice(checkout).filter((step) => /^ +uses: \.\//m.test(step));
+      assert.equal(local.length, 0, `${file} ${name} runs a local action from another checkout`);
+    }
+  }
 });

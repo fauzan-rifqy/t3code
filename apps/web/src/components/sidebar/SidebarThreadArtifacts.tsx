@@ -1,5 +1,5 @@
 import type { ScopedThreadRef, ThreadArtifactLink } from "@t3tools/contracts";
-import { useGT } from "gt-react";
+import { part, plural, useGT } from "gt-react";
 import { AppWindowIcon } from "lucide-react";
 
 import { ThreadArtifactList, useOpenThreadArtifact } from "../artifacts/ThreadArtifactList";
@@ -23,10 +23,13 @@ export function SidebarThreadArtifactsBadge({
   const gt = useGT();
   const open = useOpenThreadArtifact(threadRef);
   if (artifacts.length === 0) return null;
-  const label = gt(
-    "{count, plural, one {{count} published artifact} other {{count} published artifacts}}",
+  const label = gt`${plural(
     { count: artifacts.length },
-  );
+    {
+      one: part`${{ count: artifacts.length }} published artifact`,
+      other: part`${{ count: artifacts.length }} published artifacts`,
+    },
+  )}`;
   return (
     <ThreadLinkBadge
       control={

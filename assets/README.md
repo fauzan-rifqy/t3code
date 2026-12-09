@@ -49,21 +49,19 @@ Verify every result is 1024×1024 and has the classic macOS safe area: an 824×8
 
 Do not edit the generated PNG or ICO files directly.
 
-## Android launcher and splash artwork
+## Android launcher artwork
 
-Android masks the central 72dp of a 108dp adaptive canvas, and the Android 12+ splash screen masks
-the central two thirds of a 288dp canvas, so the Icon Composer exports cannot be used directly:
-their rounded-square silhouette gets framed again and the mark is cropped. The Android artwork
-is instead rendered from the same Icon Composer SVG sources by `vp run icons:export:android`:
+Android masks the central 72dp of a 108dp adaptive canvas, so the Icon Composer exports cannot be
+used directly: their rounded-square silhouette gets framed again and the mark is cropped. The
+Android artwork is instead rendered from the same Icon Composer SVG sources by
+`vp run icons:export:android`:
 
-- `apps/mobile/assets/android-icon-foreground.png`: the shared transparent trident, sized to stay
-  inside the safe zone
+- `apps/mobile/assets/android-icon-foreground.png` and `android-icon-mark.png`: the shared
+  transparent trident, sized to stay inside the safe zone for both the adaptive foreground and
+  Android's monochrome themed icon
 - `apps/mobile/assets/android-icon-background-dev.png` and `-nightly.png`: full-bleed variant
   backgrounds matching each project's fill. Production uses a solid color.
-- `apps/mobile/assets/android-splash-icon-*.png`: the two layers composed into one 288dp image, so
-  the splash mask reproduces the launcher icon's framing.
-- `apps/mobile/assets/android-icon-mark.png` and `android-notification-icon.png`: flat trident
-  silhouettes for Android's monochrome themed icon and notifications.
+- `apps/mobile/assets/android-notification-icon.png`: the trident, sized for notifications.
 
 Rerun the export after changing a layer SVG or a project's fill. The script repeats the fills, so
 change both together.

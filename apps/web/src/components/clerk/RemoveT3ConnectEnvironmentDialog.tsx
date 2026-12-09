@@ -51,7 +51,7 @@ export function RemoveT3ConnectEnvironmentDialog({
       <T>Ofiniti Connect settings</T>
     </InlineButton>
   ) : (
-    gt("Ofiniti Connect settings")
+    gt`Ofiniti Connect settings`
   );
 
   return (
@@ -79,7 +79,7 @@ export function RemoveT3ConnectEnvironmentDialog({
                   in <Var>{accountPageLink}</Var> to free it.
                 </T>
               ) : shown.registration === "unregistered" ? (
-                gt("It's no longer on your Ofiniti Connect account.")
+                gt`It's no longer on your Ofiniti Connect account.`
               ) : (
                 <T>
                   This doesn't change your Ofiniti Connect account. To deregister it there, use{" "}

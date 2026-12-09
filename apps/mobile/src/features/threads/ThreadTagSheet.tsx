@@ -72,7 +72,7 @@ export function ThreadTagSheet({ route }: StaticScreenProps<ThreadTagTarget>) {
     if (result._tag !== "Failure" || isAtomCommandInterrupted(result)) return;
     Dialog.alert(
       title,
-      thrownErrorMessage(squashAtomCommandFailure(result), m) ?? gt("An error occurred."),
+      thrownErrorMessage(squashAtomCommandFailure(result), m) ?? gt`An error occurred.`,
     );
   };
 
@@ -95,7 +95,7 @@ export function ThreadTagSheet({ route }: StaticScreenProps<ThreadTagTarget>) {
           canEditList={canEditList}
           onToggle={(tag, tagged) => {
             void setTag({ environmentId, input: { threadId, tag, tagged } }).then((result) =>
-              reportFailure(gt("Could not change the thread's tags"), result),
+              reportFailure(gt`Could not change the thread's tags`, result),
             );
           }}
           onListChange={async (next) => {
@@ -104,7 +104,7 @@ export function ThreadTagSheet({ route }: StaticScreenProps<ThreadTagTarget>) {
               input: { patch: { threadTagList: next } },
             });
             if (result._tag === "Success") return true;
-            reportFailure(gt("Could not change the tag list"), result);
+            reportFailure(gt`Could not change the tag list`, result);
             return false;
           }}
         />
@@ -166,7 +166,7 @@ export function ThreadTagSheetView(props: ThreadTagSheetViewProps) {
   const changeList = async (change: ThreadTagListChange): Promise<boolean> => {
     const result = nextThreadTagList(props.list, change);
     if (result._tag === "Full") {
-      setError(gt("The tag list is full. Remove a tag from the list first."));
+      setError(gt`The tag list is full. Remove a tag from the list first.`);
       return false;
     }
     setSaving(true);
@@ -186,28 +186,28 @@ export function ThreadTagSheetView(props: ThreadTagSheetViewProps) {
   };
 
   const hueLabels: Record<(typeof THREAD_TAG_HUES)[number], string> = {
-    red: gt("Red", { $context: "tag colour" }),
-    orange: gt("Orange", { $context: "tag colour" }),
-    yellow: gt("Yellow", { $context: "tag colour" }),
-    green: gt("Green", { $context: "tag colour" }),
-    teal: gt("Teal", { $context: "tag colour" }),
-    blue: gt("Blue", { $context: "tag colour" }),
-    purple: gt("Purple", { $context: "tag colour" }),
+    red: gt({ context: "tag colour" })`Red`,
+    orange: gt({ context: "tag colour" })`Orange`,
+    yellow: gt({ context: "tag colour" })`Yellow`,
+    green: gt({ context: "tag colour" })`Green`,
+    teal: gt({ context: "tag colour" })`Teal`,
+    blue: gt({ context: "tag colour" })`Blue`,
+    purple: gt({ context: "tag colour" })`Purple`,
   };
   const shadeLabels: Record<(typeof THREAD_TAG_SHADES)[number], string> = {
-    light: gt("light", { $context: "tag colour shade" }),
-    mid: gt("mid", { $context: "tag colour shade" }),
-    deep: gt("deep", { $context: "tag colour shade" }),
+    light: gt({ context: "tag colour shade" })`light`,
+    mid: gt({ context: "tag colour shade" })`mid`,
+    deep: gt({ context: "tag colour shade" })`deep`,
   };
   const colorLabel = (color: ThreadTagColor) => {
     const entry = threadTagPaletteEntry(color);
-    return gt("{hue}, {shade}", { hue: hueLabels[entry.hue], shade: shadeLabels[entry.shade] });
+    return gt`${{ hue: hueLabels[entry.hue] }}, ${{ shade: shadeLabels[entry.shade] }}`;
   };
   const notice =
     draft?.kind === "too-long"
-      ? gt("Tag names can be up to {count} characters.", { count: MAX_THREAD_TAG_LENGTH })
+      ? gt`Tag names can be up to ${{ count: MAX_THREAD_TAG_LENGTH }} characters.`
       : draft !== null && !props.canEditList
-        ? gt("Changing the tag list needs permission to change this machine's settings.")
+        ? gt`Changing the tag list needs permission to change this machine's settings.`
         : null;
 
   return (
@@ -219,9 +219,9 @@ export function ThreadTagSheetView(props: ThreadTagSheetViewProps) {
         <SearchField
           inputRef={inputRef}
           autoFocus={false}
-          accessibilityLabel={gt("Find or create a tag")}
-          clearAccessibilityLabel={gt("Clear", { $context: "clear the tag search" })}
-          placeholder={gt("Find or create a tag")}
+          accessibilityLabel={gt`Find or create a tag`}
+          clearAccessibilityLabel={gt({ context: "clear the tag search" })`Clear`}
+          placeholder={gt`Find or create a tag`}
           value={query}
           onChangeText={(value) => {
             setQuery(value);
@@ -271,7 +271,7 @@ export function ThreadTagSheetView(props: ThreadTagSheetViewProps) {
               {entry.listed && props.canEditList ? (
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel={gt("Remove {tag} from the list", { tag: entry.tag })}
+                  accessibilityLabel={gt`Remove ${{ tag: entry.tag }} from the list`}
                   disabled={saving}
                   hitSlop={10}
                   className="size-11 items-center justify-center"
@@ -306,13 +306,13 @@ export function ThreadTagSheetView(props: ThreadTagSheetViewProps) {
             />
             <Text className="min-w-0 flex-1 text-base text-foreground" numberOfLines={1}>
               {editableDraft.kind === "create"
-                ? gt("Create “{tag}”", { tag: editableDraft.tag })
-                : gt("Add “{tag}” back", { tag: editableDraft.tag })}
+                ? gt`Create “${{ tag: editableDraft.tag }}”`
+                : gt`Add “${{ tag: editableDraft.tag }}” back`}
             </Text>
           </Pressable>
           <View
             accessibilityRole="radiogroup"
-            accessibilityLabel={gt("Tag colour")}
+            accessibilityLabel={gt`Tag colour`}
             className="gap-2"
           >
             {THREAD_TAG_SHADES.map((shade) => (

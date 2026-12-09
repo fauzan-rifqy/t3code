@@ -105,8 +105,8 @@ export function useStartPullRequestTask(input: {
     let cancelled = false;
     const toastId = toastManager.add({
       type: "loading",
-      title: m(msg("Preparing {title}...", { title })),
-      description: m(msg("Checking out #{number} in its own worktree.", { number: entry.number })),
+      title: m(msg`Preparing ${{ title }}...`),
+      description: m(msg`Checking out #${{ number: entry.number }} in its own worktree.`),
       data: {
         onClose: () => {
           cancelled = true;
@@ -146,7 +146,7 @@ export function useStartPullRequestTask(input: {
     toastManager.update(toastId, {
       type: "success",
       title: m(msg("Checkout ready")),
-      description: m(msg("Sending the task in {title}.", { title })),
+      description: m(msg`Sending the task in ${{ title }}.`),
     });
   };
 

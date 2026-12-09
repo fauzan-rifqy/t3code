@@ -56,6 +56,7 @@ function listOf(
   return {
     viewers: {},
     providers: [github],
+    refinedProjectKeys: new Set(),
     entries,
     errors: [],
     truncated: false,

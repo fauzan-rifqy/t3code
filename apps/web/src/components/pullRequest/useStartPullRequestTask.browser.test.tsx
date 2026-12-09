@@ -122,11 +122,7 @@ it("checks a review out in a worktree and queues its titled task to send", async
     mode: "worktree",
     threadId: taskThreadId,
   });
-  expect(state.newThread).toHaveBeenLastCalledWith(projectRef, {
-    branch: "feat/page",
-    worktreePath: "/repo-worktrees/pr-42",
-    envMode: "worktree",
-  });
+  expect(state.newThread).toHaveBeenCalledExactlyOnceWith(projectRef);
   expect(store().getDraftSession(taskDraftId)).toMatchObject({
     title: "#42-Review",
     branch: "feat/page",

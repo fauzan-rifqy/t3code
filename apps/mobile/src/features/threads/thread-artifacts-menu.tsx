@@ -5,7 +5,7 @@ import {
   type ThreadArtifactLink,
   type ThreadId,
 } from "@t3tools/contracts";
-import { msg, useGT } from "gt-react-native";
+import { msg, part, plural, useGT } from "gt-react-native";
 import { Alert, Pressable } from "react-native";
 
 import { SymbolView } from "../../components/ui/AppSymbol";
@@ -62,17 +62,20 @@ export function ThreadArtifactsMenu({
     }
   };
 
-  const label = gt(
-    "{count, plural, one {{count} published artifact} other {{count} published artifacts}}",
+  const label = gt`${plural(
     { count: artifacts.length },
-  );
+    {
+      one: part`${{ count: artifacts.length }} published artifact`,
+      other: part`${{ count: artifacts.length }} published artifacts`,
+    },
+  )}`;
   return (
     <Menu
       accessibilityLabel={label}
       actions={buildThreadArtifactMenuActions({
         artifacts,
         canRemove,
-        removeTitle: gt("Remove from thread"),
+        removeTitle: gt`Remove from thread`,
       })}
       onPressAction={({ nativeEvent }) => void handleAction(nativeEvent.event)}
       shouldOpenOnLongPress={false}
